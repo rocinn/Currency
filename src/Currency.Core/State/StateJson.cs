@@ -10,6 +10,7 @@ internal sealed class AppStateDto
     public List<string> Currencies { get; set; } = [];
     public string? BaseCurrency { get; set; }
     public string? BaseAmount { get; set; }
+    public string? Language { get; set; }
     public SnapshotDto? RatesCache { get; set; }
 }
 

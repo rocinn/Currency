@@ -65,6 +65,7 @@ public sealed class StateRepository(IAppStateStore store, Func<AppState> default
             Currencies = state.Currencies.ToList(),
             BaseCurrency = state.BaseCurrency,
             BaseAmount = state.BaseAmount?.ToString(CultureInfo.InvariantCulture),
+            Language = state.Language,
         };
 
         if (state.CachedSnapshot is { } snapshot)
@@ -96,11 +97,12 @@ public sealed class StateRepository(IAppStateStore store, Func<AppState> default
         decimal? amount = decimal.TryParse(dto.BaseAmount, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
             ? parsed
             : null;
+        var language = dto.Language is "zh-Hans" or "en" ? dto.Language : null;
 
-        if (currencies.Count == 0) return new AppState(currencies, null, null, snapshot);
+        if (currencies.Count == 0) return new AppState(currencies, null, null, snapshot, language);
 
         var baseCurrency = dto.BaseCurrency is { } code && currencies.Contains(code) ? code : currencies[0];
-        return new AppState(currencies, baseCurrency, amount ?? 1m, snapshot);
+        return new AppState(currencies, baseCurrency, amount ?? 1m, snapshot, language);
     }
 
     private static RateSnapshot? FromSnapshotDto(SnapshotDto? dto)

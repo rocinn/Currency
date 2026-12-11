@@ -8,7 +8,8 @@ public sealed record AppState(
     IReadOnlyList<string> Currencies,
     string? BaseCurrency,
     decimal? BaseAmount,
-    RateSnapshot? CachedSnapshot)
+    RateSnapshot? CachedSnapshot,
+    string? Language = null)
 {
     private static readonly string[] DefaultMajors = ["USD", "EUR", "JPY", "GBP", "HKD"];
 

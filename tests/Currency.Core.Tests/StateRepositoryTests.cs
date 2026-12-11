@@ -127,4 +127,46 @@ public class StateRepositoryTests
         Assert.Null(result.State.CachedSnapshot);   // 非正汇率使整个快照无效
         Assert.False(result.WasReset);
     }
+
+    [Fact]
+    public async Task Saved_Language_Round_Trips()
+    {
+        var store = new InMemoryStateStore();
+        var repository = CreateRepository(store);
+        await repository.SaveAsync(
+            new AppState(["CNY", "USD"], "CNY", 100m, null, "en"),
+            CancellationToken.None);
+
+        var json = Encoding.UTF8.GetString(store.Data!);
+        Assert.Contains("\"language\": \"en\"", json);
+
+        var loaded = await repository.LoadAsync(CancellationToken.None);
+        Assert.Equal("en", loaded.State.Language);
+    }
+
+    [Fact]
+    public async Task Missing_Language_Defaults_To_Null_For_Backward_Compatibility()
+    {
+        var store = InMemoryStateStore.WithJson(
+            """{"schemaVersion":1,"currencies":["USD","EUR"],"baseCurrency":"USD","baseAmount":"1"}""");
+
+        var result = await CreateRepository(store).LoadAsync(CancellationToken.None);
+
+        Assert.False(result.WasReset);
+        Assert.Null(result.State.Language);
+    }
+
+    [Theory]
+    [InlineData("fr")]
+    [InlineData("ZH-HANS")]
+    [InlineData("")]
+    public async Task Unknown_Language_Is_Normalized_To_Null(string stored)
+    {
+        var store = InMemoryStateStore.WithJson(
+            $$"""{"schemaVersion":1,"currencies":["USD"],"baseCurrency":"USD","baseAmount":"1","language":"{{stored}}"}""");
+
+        var result = await CreateRepository(store).LoadAsync(CancellationToken.None);
+
+        Assert.Null(result.State.Language);
+    }
 }
