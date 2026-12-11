@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -19,6 +20,12 @@ public partial class AddCurrencyView : UserControl
     }
 
     private AddCurrencyViewModel? ViewModel => DataContext as AddCurrencyViewModel;
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        (DataContext as IDisposable)?.Dispose();
+    }
 
     // 键盘操作都发生在搜索框里：输入即搜索，所以焦点始终留在搜索框
     private void OnSearchBoxKeyDown(object? sender, KeyEventArgs e)

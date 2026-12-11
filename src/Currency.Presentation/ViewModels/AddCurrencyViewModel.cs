@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Currency.Core.Currencies;
@@ -7,7 +8,7 @@ using Currency.Presentation.Localization;
 namespace Currency.Presentation.ViewModels;
 
 /// <summary>添加币种对话框。输入即搜索，Enter 添加后保持打开，可以连续添加。</summary>
-public partial class AddCurrencyViewModel : ObservableObject
+public partial class AddCurrencyViewModel : ObservableObject, IDisposable
 {
     private readonly Localizer _l;
     private readonly HashSet<string> _added;
@@ -20,6 +21,7 @@ public partial class AddCurrencyViewModel : ObservableObject
         _l = localizer;
         _added = [.. added];
         _rated = rated;
+        _l.PropertyChanged += OnLocalizerPropertyChanged;
         Rebuild();
         SelectedItem = FirstSelectable(forward: true);
     }
@@ -61,6 +63,19 @@ public partial class AddCurrencyViewModel : ObservableObject
     }
 
     public void RequestClose() => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    public void Dispose() => _l.PropertyChanged -= OnLocalizerPropertyChanged;
+
+    private void OnLocalizerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(e.PropertyName) && e.PropertyName != nameof(Localizer.Language)) return;
+
+        // 列表项保存的是构造时的本地化快照，语言切换后按原查询重建并恢复选中项
+        var selectedCode = SelectedItem?.Currency.Code;
+        Rebuild();
+        SelectedItem = Results.FirstOrDefault(item => item.Currency.Code == selectedCode && item.IsSelectable)
+            ?? FirstSelectable(forward: true);
+    }
 
     private bool CanAddSelected() => SelectedItem is { IsSelectable: true };
 

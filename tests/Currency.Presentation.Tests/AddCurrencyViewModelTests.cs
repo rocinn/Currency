@@ -83,6 +83,40 @@ public class AddCurrencyViewModelTests
     }
 
     [Fact]
+    public void Language_Change_Rebuilds_Items_And_Keeps_Selection_Until_Disposed()
+    {
+        var localizer = new Localizer(AppLanguage.English);
+        var viewModel = new AddCurrencyViewModel(localizer, [], rated: null)
+        {
+            Query = "jpy",
+        };
+        viewModel.SelectedItem = viewModel.Results.Single(item => item.Code == "JPY");
+
+        var englishYen = viewModel.SelectedItem;
+        Assert.Equal("Japanese Yen", englishYen.Name);
+        Assert.Equal("日元", englishYen.SecondaryName);
+        Assert.Equal("Added", englishYen.AddedText);
+        Assert.Equal("No rate", englishYen.NoRateText);
+
+        localizer.SetLanguage(AppLanguage.ZhHans);
+
+        var chineseYen = viewModel.SelectedItem;
+        Assert.NotNull(chineseYen);
+        Assert.NotSame(englishYen, chineseYen);
+        Assert.Equal("JPY", chineseYen.Currency.Code);
+        Assert.Equal("日元", chineseYen.Name);
+        Assert.Equal("Japanese Yen", chineseYen.SecondaryName);
+        Assert.Equal("已添加", chineseYen.AddedText);
+        Assert.Equal("暂无汇率", chineseYen.NoRateText);
+
+        viewModel.Dispose();
+        localizer.SetLanguage(AppLanguage.English);
+
+        Assert.Same(chineseYen, viewModel.SelectedItem);
+        Assert.Equal("日元", viewModel.SelectedItem!.Name);
+    }
+
+    [Fact]
     public async Task Main_View_Model_Hands_Its_Added_Currencies_To_The_Dialog_And_Appends_Picks()
     {
         var viewModel = await new Harness().CreateViewModelAsync(Harness.Saved("CNY", "USD"));

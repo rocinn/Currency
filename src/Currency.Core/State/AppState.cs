@@ -4,6 +4,7 @@ using Currency.Core.Exchange;
 namespace Currency.Core.State;
 
 /// <summary>需要跨重启保留的全部状态。</summary>
+/// <param name="Language">界面语言代码（"zh-Hans" 或 "en"），null 表示未手动设置。</param>
 public sealed record AppState(
     IReadOnlyList<string> Currencies,
     string? BaseCurrency,

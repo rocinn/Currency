@@ -168,5 +168,6 @@ public class StateRepositoryTests
         var result = await CreateRepository(store).LoadAsync(CancellationToken.None);
 
         Assert.Null(result.State.Language);
+        Assert.False(result.WasReset);
     }
 }

@@ -1,5 +1,10 @@
+using System.Globalization;
+using Currency.Core.Exchange;
+using Currency.Core.State;
 using Currency.Presentation.Localization;
+using Currency.Presentation.Services;
 using Currency.Presentation.Tests.TestSupport;
+using Currency.Presentation.ViewModels;
 
 namespace Currency.Presentation.Tests;
 
@@ -68,5 +73,51 @@ public class MainViewModelLanguageTests
         Assert.True(dollar.IsBase);
         Assert.Equal("12.3", dollar.AmountText);
         Assert.Equal("1 USD = 7.000 CNY", viewModel.Rows[0].RateText);
+    }
+
+    [Fact]
+    public async Task Async_Load_Applies_Saved_Language_And_Notifies_LanguageToggleText()
+    {
+        var logger = new CollectingLogger([]);
+        var inner = new InMemoryStateStore();
+        var seedRepository = new StateRepository(inner, () => AppState.CreateDefault("USD"), logger);
+        await seedRepository.SaveAsync(Harness.Saved("CNY", "USD") with { Language = "zh-Hans" }, CancellationToken.None);
+
+        var repository = new StateRepository(new YieldingStateStore(inner), () => AppState.CreateDefault("USD"), logger);
+        var rates = new ExchangeRateService(
+            [new FakeRateProvider(ExchangeRateApiProvider.SourceId), new FakeRateProvider(CurrencyApiProvider.SourceId)],
+            new MutableTimeProvider(TestSnapshots.Now),
+            logger);
+        var viewModel = new MainViewModel(
+            rates,
+            new AppStateService(repository, logger),
+            new Localizer(AppLanguage.English),
+            CultureInfo.GetCultureInfo("en-US"),
+            logger);
+
+        // 异步读档尚未完成时，窗口先按初始语言建立绑定
+        Assert.False(viewModel.Initialization.IsCompleted);
+        Assert.Equal("中", viewModel.LanguageToggleText);
+
+        var notifications = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => notifications.Add(e.PropertyName);
+
+        await viewModel.Initialization;
+
+        Assert.Contains(nameof(MainViewModel.LanguageToggleText), notifications);
+        Assert.Equal("EN", viewModel.LanguageToggleText);
+    }
+
+    private sealed class YieldingStateStore(IAppStateStore inner) : IAppStateStore
+    {
+        public async Task<byte[]?> ReadAsync(CancellationToken cancellationToken)
+        {
+            await Task.Yield();
+            return await inner.ReadAsync(cancellationToken);
+        }
+
+        public Task WriteAsync(byte[] bytes, CancellationToken cancellationToken) => inner.WriteAsync(bytes, cancellationToken);
+
+        public Task BackupAsync(CancellationToken cancellationToken) => inner.BackupAsync(cancellationToken);
     }
 }

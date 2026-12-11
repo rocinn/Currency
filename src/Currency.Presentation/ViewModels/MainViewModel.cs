@@ -43,6 +43,11 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         _l = localizer;
         _culture = culture;
         _logger = logger;
+        _l.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Localizer.Language))
+                OnPropertyChanged(nameof(LanguageToggleText));
+        };
         Rows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
         Initialization = InitializeAsync();
     }
@@ -106,7 +111,6 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
     {
         var target = _l.Language == AppLanguage.ZhHans ? AppLanguage.English : AppLanguage.ZhHans;
         _l.SetLanguage(target);
-        OnPropertyChanged(nameof(LanguageToggleText));
         RefreshDisplay();
         SaveSoon();
     }
