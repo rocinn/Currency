@@ -1,0 +1,12 @@
+<Window x:Class="Currency.Desktop.MainWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:Currency.UI.Views"
+        Title="Currency"
+        Width="480"
+        Height="720"
+        MinWidth="360"
+        MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+    <views:MainView />
+</Window>

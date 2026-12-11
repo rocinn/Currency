@@ -1,0 +1,104 @@
+Currency 第三方组件声明
+========================
+
+本软件包含以下第三方组件，感谢它们的作者。
+
+1. Avalonia 12.2.1
+   版权：Copyright (c) AvaloniaUI OÜ. All Rights Reserved.
+   许可证：MIT
+
+2. Semi.Avalonia 12.1.0.2
+   版权：Copyright (c) 2022 IRIHI Technology
+   许可证：MIT
+
+3. Ursa（Irihi.Ursa）2.3.2
+   版权：Copyright (c) 2025 .NET Foundation and Contributors
+   许可证：MIT
+
+4. Irihi.Avalonia.Shared 0.5.0
+   版权：Copyright (c) 2023 iriHi Technology
+   许可证：MIT
+
+5. CommunityToolkit.Mvvm 8.4.2
+   版权：Copyright (c) .NET Foundation and Contributors
+   许可证：MIT
+
+6. .NET 运行时（自包含发布时随包分发）
+   版权：Copyright (c) .NET Foundation and Contributors
+   许可证：MIT
+
+7. Unicode CLDR（币种的中英文名称取自其中）
+   版权：Copyright © 1991-2026 Unicode, Inc.
+   许可证：Unicode License v3
+
+8. 维基百科「货币符号」（币种符号的主要来源）
+   地址：https://zh.wikipedia.org/wiki/货币符号
+   许可证：CC BY-SA 4.0
+
+汇率数据
+--------
+主来源：ExchangeRate-API 开放接口 https://www.exchangerate-api.com
+        按其条款要求署名「Rates By Exchange Rate API」，且不得再分发其数据。
+备用来源：currency-api https://github.com/fawazahmed0/exchange-api，CC0 1.0。
+
+
+MIT License
+-----------
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+UNICODE LICENSE V3
+------------------
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in
+Data Files or Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.

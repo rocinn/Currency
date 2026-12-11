@@ -1,0 +1,156 @@
+code,minorUnits,englishName,chineseName,symbol,pinyin
+AED,2,United Arab Emirates Dirham,阿联酋迪拉姆,د.ا,a-lian-qiu-di-la-mu
+AFN,2,Afghan Afghani,阿富汗尼,؋,a-fu-han-ni
+ALL,2,Albanian Lek,阿尔巴尼亚列克,L,a-er-ba-ni-ya-lie-ke
+AMD,2,Armenian Dram,亚美尼亚德拉姆,դր.,ya-mei-ni-ya-de-la-mu
+AOA,2,Angolan Kwanza,安哥拉宽扎,Kz,an-ge-la-kuan-zha
+ARS,2,Argentine Peso,阿根廷比索,$,a-gen-ting-bi-suo
+AUD,2,Australian Dollar,澳大利亚元,A$,ao-da-li-ya-yuan
+AWG,2,Aruban Florin,阿鲁巴弗罗林,ƒ,a-lu-ba-fu-luo-lin
+AZN,2,Azerbaijani Manat,阿塞拜疆马纳特,₼,a-sai-bai-jiang-ma-na-te
+BAM,2,Bosnia-Herzegovina Convertible Mark,波斯尼亚-黑塞哥维那可兑换马克,KM,bo-si-ni-ya-hei-sai-ge-wei-na-ke-dui-huan-ma-ke
+BBD,2,Barbadian Dollar,巴巴多斯元,$,ba-ba-duo-si-yuan
+BDT,2,Bangladeshi Taka,孟加拉塔卡,৳,meng-jia-la-ta-ka
+BHD,3,Bahraini Dinar,巴林第纳尔,ب.د,ba-lin-di-na-er
+BIF,0,Burundian Franc,布隆迪法郎,Fr,bu-long-di-fa-lang
+BMD,2,Bermudan Dollar,百慕大元,$,bai-mu-da-yuan
+BND,2,Brunei Dollar,文莱元,$,wen-lai-yuan
+BOB,2,Bolivian Boliviano,玻利维亚诺,Bs.,bo-li-wei-ya-nuo
+BRL,2,Brazilian Real,巴西雷亚尔,R$,ba-xi-lei-ya-er
+BSD,2,Bahamian Dollar,巴哈马元,$,ba-ha-ma-yuan
+BTN,2,Bhutanese Ngultrum,不丹努尔特鲁姆,Nu.,bu-dan-nu-er-te-lu-mu
+BWP,2,Botswanan Pula,博茨瓦纳普拉,P,bo-ci-wa-na-pu-la
+BYN,2,Belarusian Ruble,白俄罗斯卢布,Br,bai-e-luo-si-lu-bu
+BZD,2,Belize Dollar,伯利兹元,$,bo-li-zi-yuan
+CAD,2,Canadian Dollar,加拿大元,CA$,jia-na-da-yuan
+CDF,2,Congolese Franc,刚果法郎,Fr,gang-guo-fa-lang
+CHF,2,Swiss Franc,瑞士法郎,Fr,rui-shi-fa-lang
+CLP,0,Chilean Peso,智利比索,$,zhi-li-bi-suo
+CNY,2,Chinese Yuan,人民币,CN¥,ren-min-bi
+COP,2,Colombian Peso,哥伦比亚比索,$,ge-lun-bi-ya-bi-suo
+CRC,2,Costa Rican Colón,哥斯达黎加科朗,₡,ge-si-da-li-jia-ke-lang
+CUP,2,Cuban Peso,古巴比索,$,gu-ba-bi-suo
+CVE,2,Cape Verdean Escudo,佛得角埃斯库多,$,fo-de-jiao-ai-si-ku-duo
+CZK,2,Czech Koruna,捷克克朗,Kč,jie-ke-ke-lang
+DJF,0,Djiboutian Franc,吉布提法郎,Fr,ji-bu-ti-fa-lang
+DKK,2,Danish Krone,丹麦克朗,kr,dan-mai-ke-lang
+DOP,2,Dominican Peso,多米尼加比索,$,duo-mi-ni-jia-bi-suo
+DZD,2,Algerian Dinar,阿尔及利亚第纳尔,د.ج,a-er-ji-li-ya-di-na-er
+EGP,2,Egyptian Pound,埃及镑,£,ai-ji-bang
+ERN,2,Eritrean Nakfa,厄立特里亚纳克法,Nfk,e-li-te-li-ya-na-ke-fa
+ETB,2,Ethiopian Birr,埃塞俄比亚比尔,Br,ai-sai-e-bi-ya-bi-er
+EUR,2,Euro,欧元,€,ou-yuan
+FJD,2,Fijian Dollar,斐济元,$,fei-ji-yuan
+FKP,2,Falkland Islands Pound,福克兰群岛镑,£,fu-ke-lan-qun-dao-bang
+GBP,2,British Pound,英镑,£,ying-bang
+GEL,2,Georgian Lari,格鲁吉亚拉里,₾,ge-lu-ji-ya-la-li
+GHS,2,Ghanaian Cedi,加纳塞地,₵,jia-na-sai-di
+GIP,2,Gibraltar Pound,直布罗陀镑,£,zhi-bu-luo-tuo-bang
+GMD,2,Gambian Dalasi,冈比亚达拉西,D,gang-bi-ya-da-la-xi
+GNF,0,Guinean Franc,几内亚法郎,Fr,ji-nei-ya-fa-lang
+GTQ,2,Guatemalan Quetzal,危地马拉格查尔,Q,wei-di-ma-la-ge-cha-er
+GYD,2,Guyanaese Dollar,圭亚那元,$,gui-ya-na-yuan
+HKD,2,Hong Kong Dollar,港元,HK$,gang-yuan
+HNL,2,Honduran Lempira,洪都拉斯伦皮拉,L,hong-du-la-si-lun-pi-la
+HTG,2,Haitian Gourde,海地古德,G.,hai-di-gu-de
+HUF,2,Hungarian Forint,匈牙利福林,Ft,xiong-ya-li-fu-lin
+IDR,2,Indonesian Rupiah,印度尼西亚卢比,Rp,yin-du-ni-xi-ya-lu-bi
+ILS,2,Israeli New Shekel,以色列新谢克尔,₪,yi-se-lie-xin-xie-ke-er
+INR,2,Indian Rupee,印度卢比,₹,yin-du-lu-bi
+IQD,3,Iraqi Dinar,伊拉克第纳尔,ع.د,yi-la-ke-di-na-er
+IRR,2,Iranian Rial,伊朗里亚尔,﷼,yi-lang-li-ya-er
+ISK,0,Icelandic Króna,冰岛克朗,kr,bing-dao-ke-lang
+JMD,2,Jamaican Dollar,牙买加元,$,ya-mai-jia-yuan
+JOD,3,Jordanian Dinar,约旦第纳尔,د.ا,yue-dan-di-na-er
+JPY,0,Japanese Yen,日元,¥,ri-yuan
+KES,2,Kenyan Shilling,肯尼亚先令,Sh,ken-ni-ya-xian-ling
+KGS,2,Kyrgyz Som,吉尔吉斯斯坦索姆,С̲,ji-er-ji-si-si-tan-suo-mu
+KHR,2,Cambodian Riel,柬埔寨瑞尔,៛,jian-pu-zhai-rui-er
+KMF,0,Comorian Franc,科摩罗法郎,Fr,ke-mo-luo-fa-lang
+KPW,2,North Korean Won,朝鲜元,₩,chao-xian-yuan
+KRW,0,South Korean Won,韩元,₩,han-yuan
+KWD,3,Kuwaiti Dinar,科威特第纳尔,د.ك,ke-wei-te-di-na-er
+KYD,2,Cayman Islands Dollar,开曼元,$,kai-man-yuan
+KZT,2,Kazakhstani Tenge,哈萨克斯坦坚戈,₸,ha-sa-ke-si-tan-jian-ge
+LAK,2,Laotian Kip,老挝基普,₭,lao-wo-ji-pu
+LBP,2,Lebanese Pound,黎巴嫩镑,ل.ل,li-ba-nen-bang
+LKR,2,Sri Lankan Rupee,斯里兰卡卢比,ரூ,si-li-lan-ka-lu-bi
+LRD,2,Liberian Dollar,利比里亚元,$,li-bi-li-ya-yuan
+LSL,2,Lesotho Loti,莱索托洛蒂,L,lai-suo-tuo-luo-di
+LYD,3,Libyan Dinar,利比亚第纳尔,ل.د,li-bi-ya-di-na-er
+MAD,2,Moroccan Dirham,摩洛哥迪拉姆,د.م.,mo-luo-ge-di-la-mu
+MDL,2,Moldovan Leu,摩尔多瓦列伊,L,mo-er-duo-wa-lie-yi
+MGA,2,Malagasy Ariary,马达加斯加阿里亚里,Ar,ma-da-jia-si-jia-a-li-ya-li
+MKD,2,Macedonian Denar,马其顿第纳尔,ден,ma-qi-dun-di-na-er
+MMK,2,Myanmar Kyat,缅甸元,K,mian-dian-yuan
+MNT,2,Mongolian Tugrik,蒙古图格里克,₮,meng-gu-tu-ge-li-ke
+MOP,2,Macanese Pataca,澳门币,P,ao-men-bi
+MRU,2,Mauritanian Ouguiya,毛里塔尼亚乌吉亚,UM,mao-li-ta-ni-ya-wu-ji-ya
+MUR,2,Mauritian Rupee,毛里求斯卢比,₨,mao-li-qiu-si-lu-bi
+MVR,2,Maldivian Rufiyaa,马尔代夫卢菲亚,ރ.,ma-er-dai-fu-lu-fei-ya
+MWK,2,Malawian Kwacha,马拉维克瓦查,MK,ma-la-wei-ke-wa-cha
+MXN,2,Mexican Peso,墨西哥比索,MX$,mo-xi-ge-bi-suo
+MYR,2,Malaysian Ringgit,马来西亚林吉特,RM,ma-lai-xi-ya-lin-ji-te
+MZN,2,Mozambican Metical,莫桑比克美提卡,MTn,mo-sang-bi-ke-mei-ti-ka
+NAD,2,Namibian Dollar,纳米比亚元,$,na-mi-bi-ya-yuan
+NGN,2,Nigerian Naira,尼日利亚奈拉,₦,ni-ri-li-ya-nai-la
+NIO,2,Nicaraguan Córdoba,尼加拉瓜科多巴,C$,ni-jia-la-gua-ke-duo-ba
+NOK,2,Norwegian Krone,挪威克朗,kr,nuo-wei-ke-lang
+NPR,2,Nepalese Rupee,尼泊尔卢比,₨,ni-bo-er-lu-bi
+NZD,2,New Zealand Dollar,新西兰元,NZ$,xin-xi-lan-yuan
+OMR,3,Omani Rial,阿曼里亚尔,ر.ع.,a-man-li-ya-er
+PAB,2,Panamanian Balboa,巴拿马巴波亚,B/.,ba-na-ma-ba-bo-ya
+PEN,2,Peruvian Sol,秘鲁索尔,S/.,bi-lu-suo-er
+PGK,2,Papua New Guinean Kina,巴布亚新几内亚基那,K,ba-bu-ya-xin-ji-nei-ya-ji-na
+PHP,2,Philippine Peso,菲律宾比索,₱,fei-lv-bin-bi-suo
+PKR,2,Pakistani Rupee,巴基斯坦卢比,₨,ba-ji-si-tan-lu-bi
+PLN,2,Polish Zloty,波兰兹罗提,zł,bo-lan-zi-luo-ti
+PYG,0,Paraguayan Guarani,巴拉圭瓜拉尼,₲,ba-la-gui-gua-la-ni
+QAR,2,Qatari Riyal,卡塔尔里亚尔,ر.ق,ka-ta-er-li-ya-er
+RON,2,Romanian Leu,罗马尼亚列伊,L,luo-ma-ni-ya-lie-yi
+RSD,2,Serbian Dinar,塞尔维亚第纳尔,Din.,sai-er-wei-ya-di-na-er
+RUB,2,Russian Ruble,俄罗斯卢布,₽,e-luo-si-lu-bu
+RWF,0,Rwandan Franc,卢旺达法郎,Fr,lu-wang-da-fa-lang
+SAR,2,Saudi Riyal,沙特里亚尔,ر.س,sha-te-li-ya-er
+SBD,2,Solomon Islands Dollar,所罗门群岛元,$,suo-luo-men-qun-dao-yuan
+SCR,2,Seychellois Rupee,塞舌尔卢比,₨,sai-she-er-lu-bi
+SDG,2,Sudanese Pound,苏丹镑,ج.س,su-dan-bang
+SEK,2,Swedish Krona,瑞典克朗,kr,rui-dian-ke-lang
+SGD,2,Singapore Dollar,新加坡元,$,xin-jia-po-yuan
+SHP,2,St. Helena Pound,圣赫勒拿群岛磅,£,sheng-he-le-na-qun-dao-bang
+SLE,2,Sierra Leonean Leone,塞拉利昂新利昂,Le,sai-la-li-ang-xin-li-ang
+SOS,2,Somali Shilling,索马里先令,Sh,suo-ma-li-xian-ling
+SRD,2,Surinamese Dollar,苏里南元,$,su-li-nan-yuan
+SSP,2,South Sudanese Pound,南苏丹镑,£,nan-su-dan-bang
+STN,2,São Tomé & Príncipe Dobra,圣多美和普林西比多布拉,Db,sheng-duo-mei-he-pu-lin-xi-bi-duo-bu-la
+SVC,2,Salvadoran Colon,萨尔瓦多科朗,₡,sa-er-wa-duo-ke-lang
+SYP,2,Syrian Pound,叙利亚镑,£,xu-li-ya-bang
+SZL,2,Swazi Lilangeni,斯威士兰里兰吉尼,L,si-wei-shi-lan-li-lan-ji-ni
+THB,2,Thai Baht,泰铢,฿,tai-zhu
+TJS,2,Tajikistani Somoni,塔吉克斯坦索莫尼,ЅМ,ta-ji-ke-si-tan-suo-mo-ni
+TMT,2,Turkmenistani Manat,土库曼斯坦马纳特,m,tu-ku-man-si-tan-ma-na-te
+TND,3,Tunisian Dinar,突尼斯第纳尔,د.ت,tu-ni-si-di-na-er
+TOP,2,Tongan Paʻanga,汤加潘加,T$,tang-jia-pan-jia
+TRY,2,Turkish Lira,土耳其里拉,₺,tu-er-qi-li-la
+TTD,2,Trinidad & Tobago Dollar,特立尼达和多巴哥元,$,te-li-ni-da-he-duo-ba-ge-yuan
+TWD,2,New Taiwan Dollar,新台币,NT$,xin-tai-bi
+TZS,2,Tanzanian Shilling,坦桑尼亚先令,Sh,tan-sang-ni-ya-xian-ling
+UAH,2,Ukrainian Hryvnia,乌克兰格里夫纳,₴,wu-ke-lan-ge-li-fu-na
+UGX,0,Ugandan Shilling,乌干达先令,Sh,wu-gan-da-xian-ling
+USD,2,US Dollar,美元,$,mei-yuan
+UYU,2,Uruguayan Peso,乌拉圭比索,$,wu-la-gui-bi-suo
+UZS,2,Uzbekistani Som,乌兹别克斯坦苏姆,UZS,wu-zi-bie-ke-si-tan-su-mu
+VED,2,Venezuelan Digital Bolivar,委内瑞拉数字玻利瓦尔,Bs,wei-nei-rui-la-shu-zi-bo-li-wa-er
+VES,2,Venezuelan Bolívar,委内瑞拉玻利瓦尔,Bs,wei-nei-rui-la-bo-li-wa-er
+VND,0,Vietnamese Dong,越南盾,₫,yue-nan-dun
+VUV,0,Vanuatu Vatu,瓦努阿图瓦图,Vt,wa-nu-a-tu-wa-tu
+WST,2,Samoan Tala,萨摩亚塔拉,T,sa-mo-ya-ta-la
+XAF,0,Central African CFA Franc,中非法郎,Fr,zhong-fei-fa-lang
+XCD,2,East Caribbean Dollar,东加勒比元,EC$,dong-jia-le-bi-yuan
+XCG,2,Caribbean guilder,加勒比盾,Cg.,jia-le-bi-dun
+XOF,0,West African CFA Franc,西非法郎,Fr,xi-fei-fa-lang
+XPF,0,CFP Franc,太平洋法郎,Fr,tai-ping-yang-fa-lang
+YER,2,Yemeni Rial,也门里亚尔,﷼,ye-men-li-ya-er
+ZAR,2,South African Rand,南非兰特,R,nan-fei-lan-te
+ZMW,2,Zambian Kwacha,赞比亚克瓦查,ZK,zan-bi-ya-ke-wa-cha
+ZWG,2,Zimbabwean Gold,津巴布韦金元,ZiG,jin-ba-bu-wei-jin-yuan

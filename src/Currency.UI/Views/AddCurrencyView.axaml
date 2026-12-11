@@ -1,0 +1,77 @@
+<UserControl x:Class="Currency.UI.Views.AddCurrencyView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:vm="using:Currency.Presentation.ViewModels"
+             x:DataType="vm:AddCurrencyViewModel"
+             Width="480"
+             KeyDown="OnViewKeyDown">
+    <UserControl.Styles>
+        <!-- Semi 的 Label 没有变体样式，两个状态标签自己配色 -->
+        <Style Selector="Label.added">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Label.norate">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource SemiColorWarning}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="20,16,20,12" MinHeight="420" MaxHeight="560">
+        <TextBlock Grid.Row="0" Classes="H4" Margin="0,0,0,12" Text="{Binding Strings[AddCurrency]}" />
+
+        <TextBox Grid.Row="1"
+                 Name="SearchBox"
+                 Classes="ClearButton"
+                 u:FocusHelper.DialogFocusHint="True"
+                 Text="{Binding Query, Mode=TwoWay}"
+                 PlaceholderText="{Binding Strings[SearchPlaceholder]}"
+                 KeyDown="OnSearchBoxKeyDown" />
+
+        <ListBox Grid.Row="2"
+                 Name="ResultList"
+                 Margin="0,12"
+                 ItemsSource="{Binding Results}"
+                 SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                 Tapped="OnResultListTapped">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:CurrencySearchItemViewModel">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" MinHeight="44" Opacity="{Binding SelectionOpacity}">
+                        <Label Grid.Column="0"
+                               Theme="{StaticResource TagLabel}"
+                               VerticalAlignment="Center"
+                               Content="{Binding Currency.Code}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Classes="Secondary" Text="{Binding SecondaryName}" />
+                        </StackPanel>
+                        <Label Grid.Column="2"
+                               Theme="{StaticResource TagLabel}"
+                               Classes="added"
+                               VerticalAlignment="Center"
+                               Content="{Binding AddedText}"
+                               IsVisible="{Binding IsAdded}" />
+                        <Label Grid.Column="3"
+                               Theme="{StaticResource TagLabel}"
+                               Classes="norate"
+                               VerticalAlignment="Center"
+                               Content="{Binding NoRateText}"
+                               IsVisible="{Binding HasNoRate}" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <TextBlock Grid.Row="2"
+                   Classes="Secondary"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Text="{Binding Strings[NoMatches]}"
+                   IsVisible="{Binding IsEmpty}" />
+
+        <TextBlock Grid.Row="3" Classes="Tertiary" Text="{Binding Strings[DialogHint]}" />
+    </Grid>
+</UserControl>

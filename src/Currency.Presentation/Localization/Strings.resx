@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AddCurrency" xml:space="preserve"><value>Add currency</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="UpdatedAt" xml:space="preserve"><value>Updated {0}</value></data>
+  <data name="SourceLabel" xml:space="preserve"><value>Source</value></data>
+  <data name="NotFetched" xml:space="preserve"><value>No exchange rates yet</value></data>
+  <data name="RatesDisclaimer" xml:space="preserve"><value>Rates are for reference only</value></data>
+  <data name="FetchFailed" xml:space="preserve"><value>Unable to get exchange rates. {0}</value></data>
+  <data name="NetworkError" xml:space="preserve"><value>Check your network connection.</value></data>
+  <data name="RateLimited" xml:space="preserve"><value>Too many requests. Try again in 20 minutes.</value></data>
+  <data name="GenericError" xml:space="preserve"><value>Try again later.</value></data>
+  <data name="Stale" xml:space="preserve"><value>Data may be out of date (updated {0})</value></data>
+  <data name="SourceEol" xml:space="preserve"><value>This data source will stop working on {0}.</value></data>
+  <data name="AlreadyLatest" xml:space="preserve"><value>Already up to date</value></data>
+  <data name="StateReset" xml:space="preserve"><value>The settings file was damaged. Defaults have been restored.</value></data>
+  <data name="StateSaveFailed" xml:space="preserve"><value>Failed to save settings.</value></data>
+  <data name="EmptyTitle" xml:space="preserve"><value>No currencies yet</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Search by code, name or pinyin</value></data>
+  <data name="AlreadyAdded" xml:space="preserve"><value>Added</value></data>
+  <data name="NoRate" xml:space="preserve"><value>No rate</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>No matching currencies</value></data>
+  <data name="DialogHint" xml:space="preserve"><value>↑↓ select · Enter add · Esc close</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="More" xml:space="preserve"><value>More</value></data>
+  <data name="RateLine" xml:space="preserve"><value>1 {0} = {1} {2}</value></data>
+</root>

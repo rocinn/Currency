@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Currency 的领域模型与核心逻辑，不依赖任何界面框架</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Currency.Core.Tests" />
+  </ItemGroup>
+</Project>

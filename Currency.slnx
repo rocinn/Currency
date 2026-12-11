@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Currency.Core/Currency.Core.csproj" />
+    <Project Path="src/Currency.Desktop/Currency.Desktop.csproj" />
+    <Project Path="src/Currency.Presentation/Currency.Presentation.csproj" />
+    <Project Path="src/Currency.UI/Currency.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Currency.Core.Tests/Currency.Core.Tests.csproj" />
+    <Project Path="tests/Currency.Presentation.Tests/Currency.Presentation.Tests.csproj" />
+    <Project Path="tests/Currency.UI.Tests/Currency.UI.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Currency.CatalogGen/Currency.CatalogGen.csproj" />
+  </Folder>
+</Solution>

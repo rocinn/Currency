@@ -1,0 +1,101 @@
+<UserControl x:Class="Currency.UI.Views.MainView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:vm="using:Currency.Presentation.ViewModels"
+             xmlns:views="using:Currency.UI.Views"
+             x:DataType="vm:MainViewModel">
+    <Panel>
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+            <!-- 工具栏。左边距 7 = 列表行的 3px 色条列 + 币种标签的 4px 左边距，让「添加币种」与下方标签左对齐 -->
+            <Grid Grid.Row="0" Margin="7,12,8,12" ColumnDefinitions="Auto,*,Auto,Auto">
+                <Button Grid.Column="0"
+                        Classes="Primary"
+                        Theme="{StaticResource SolidButton}"
+                        Command="{Binding OpenAddDialogCommand}"
+                        Content="{Binding Strings[AddCurrency]}" />
+                <u:IconButton Grid.Column="2"
+                              Theme="{StaticResource BorderlessIconButton}"
+                              Icon="{StaticResource SemiIconRefresh}"
+                              ToolTip.Tip="{Binding Strings[Refresh]}"
+                              IsLoading="{Binding IsRefreshing}"
+                              Command="{Binding RefreshCommand}" />
+                <TextBlock Grid.Column="3"
+                           Classes="Secondary"
+                           Margin="8,0,8,0"
+                           VerticalAlignment="Center"
+                           Text="{Binding StatusText}" />
+            </Grid>
+
+            <!-- 横幅区：只在有内容时占位。三条横幅由 ViewModel 保证同一时刻只显示一条。 -->
+            <StackPanel Grid.Row="1" Margin="16,0,16,8" Spacing="8">
+                <u:Banner Type="Error"
+                          Header="{Binding ErrorBannerText}"
+                          CanClose="False"
+                          IsVisible="{Binding ErrorBannerText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Button Classes="Danger"
+                            Theme="{StaticResource SolidButton}"
+                            Margin="0,8,0,0"
+                            HorizontalAlignment="Left"
+                            Command="{Binding RefreshCommand}"
+                            Content="{Binding Strings[Retry]}" />
+                </u:Banner>
+                <u:Banner Type="Warning"
+                          Header="{Binding WarningBannerText}"
+                          CanClose="False"
+                          IsVisible="{Binding WarningBannerText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <u:Banner Type="Information"
+                          Header="{Binding InfoBannerText}"
+                          CanClose="False"
+                          IsVisible="{Binding InfoBannerText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+
+            <!-- 币种列表 -->
+            <ScrollViewer Grid.Row="2">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CurrencyRowViewModel">
+                            <views:CurrencyRowView />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- 空状态 -->
+            <StackPanel Grid.Row="2"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="12"
+                        IsVisible="{Binding IsEmpty}">
+                <TextBlock Classes="Secondary"
+                           HorizontalAlignment="Center"
+                           Text="{Binding Strings[EmptyTitle]}" />
+                <Button Classes="Primary"
+                        Theme="{StaticResource SolidButton}"
+                        HorizontalAlignment="Center"
+                        Command="{Binding OpenAddDialogCommand}"
+                        Content="{Binding Strings[AddCurrency]}" />
+            </StackPanel>
+
+            <!-- 状态栏：来源链接（主来源的署名原文）和免责声明。更新时间在工具栏右侧。 -->
+            <Border Grid.Row="3" Padding="16,8">
+                <Grid ColumnDefinitions="*,Auto" ClipToBounds="True">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" ClipToBounds="True">
+                        <TextBlock Classes="Tertiary"
+                                   Text="{Binding Strings[SourceLabel]}"
+                                   IsVisible="{Binding SourceLinkText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <HyperlinkButton Padding="0"
+                                         Content="{Binding SourceLinkText}"
+                                         IsVisible="{Binding SourceLinkText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                         Click="OnSourceLinkClick" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="Tertiary" Margin="12,0,0,0" Text="{Binding Strings[RatesDisclaimer]}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 弹层。添加币种对话框画在它上面。它是透明画布，不会挡住下面的鼠标操作。 -->
+        <u:OverlayDialogHost />
+    </Panel>
+</UserControl>

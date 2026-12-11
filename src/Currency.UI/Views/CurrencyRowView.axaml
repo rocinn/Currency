@@ -1,0 +1,93 @@
+<UserControl x:Class="Currency.UI.Views.CurrencyRowView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:u="https://irihi.tech/ursa"
+             xmlns:vm="using:Currency.Presentation.ViewModels"
+             x:DataType="vm:CurrencyRowViewModel">
+    <UserControl.Styles>
+        <Style Selector="Grid.base">
+            <Setter Property="Background" Value="{DynamicResource SemiColorPrimaryLight}" />
+        </Style>
+        <Style Selector="Border.accent">
+            <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+        <Style Selector="TextBox.placeholder">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+        </Style>
+        <Style Selector="TextBlock.rate">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <!-- Semi 的 Label 没有变体样式，「暂无汇率」自己配色 -->
+        <Style Selector="Label.norate">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource SemiColorWarning}" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Name="RowRoot"
+          MinHeight="72"
+          ColumnDefinitions="3,72,*,150,40,36"
+          Classes.base="{Binding IsBase}">
+        <!-- 右键菜单。菜单是弹出层，不继承行的 DataContext，由后台代码在打开时设上 -->
+        <Grid.ContextMenu>
+            <ContextMenu Opening="OnContextMenuOpening">
+                <!-- 命令在行上，CanExecute 决定菜单项是否置灰 -->
+                <MenuItem Header="{Binding Strings[MoveUp]}" Command="{Binding MoveUpCommand}" />
+                <MenuItem Header="{Binding Strings[MoveDown]}" Command="{Binding MoveDownCommand}" />
+                <MenuItem Header="{Binding Strings[Remove]}" Command="{Binding RemoveCommand}" />
+            </ContextMenu>
+        </Grid.ContextMenu>
+
+        <!-- 基准行左侧的色条 -->
+        <Border Grid.Column="0" Classes="accent" Margin="0,12" CornerRadius="2" IsVisible="{Binding IsBase}" />
+
+        <Label Grid.Column="1"
+               Theme="{StaticResource TagLabel}"
+               Margin="4,0"
+               HorizontalAlignment="Left"
+               VerticalAlignment="Center"
+               Content="{Binding Currency.Code}" />
+
+        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+            <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding DisplayName}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="Secondary rate" Text="{Binding RateText}" />
+                <Label Theme="{StaticResource TagLabel}"
+                       Classes="norate"
+                       Content="{Binding Strings[NoRate]}"
+                       IsVisible="{Binding HasNoRate}" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBox Grid.Column="3"
+                 Name="AmountBox"
+                 Theme="{StaticResource LooklessTextBox}"
+                 Classes.placeholder="{Binding IsPlaceholder}"
+                 FontSize="18"
+                 TextAlignment="Right"
+                 VerticalAlignment="Center"
+                 Text="{Binding AmountText, Mode=TwoWay}"
+                 GotFocus="OnAmountBoxGotFocus"
+                 LostFocus="OnAmountBoxLostFocus" />
+
+        <!-- 金额右侧的货币符号。和代码相同的（如 UZS）不显示 -->
+        <TextBlock Grid.Column="4"
+                   Name="SymbolText"
+                   FontSize="15"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource SemiColorText2}"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Center"
+                   Margin="0,0,2,0"
+                   Text="{Binding SymbolText}"
+                   IsVisible="{Binding HasSymbol}" />
+
+        <u:IconButton Grid.Column="5"
+                      Theme="{StaticResource BorderlessIconButton}"
+                      Icon="{StaticResource SemiIconMore}"
+                      VerticalAlignment="Center"
+                      ToolTip.Tip="{Binding Strings[More]}"
+                      Click="OnMoreClick" />
+    </Grid>
+</UserControl>
