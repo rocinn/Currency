@@ -39,4 +39,5 @@
   <data name="Remove" xml:space="preserve"><value>移除</value></data>
   <data name="More" xml:space="preserve"><value>更多</value></data>
   <data name="RateLine" xml:space="preserve"><value>1 {0} = {1} {2}</value></data>
+  <data name="SwitchLanguage" xml:space="preserve"><value>切换为 English</value></data>
 </root>

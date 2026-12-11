@@ -39,4 +39,5 @@
   <data name="Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="More" xml:space="preserve"><value>More</value></data>
   <data name="RateLine" xml:space="preserve"><value>1 {0} = {1} {2}</value></data>
+  <data name="SwitchLanguage" xml:space="preserve"><value>Switch to 中文</value></data>
 </root>

@@ -75,4 +75,34 @@ public class LocalizerTests
             Assert.False(string.IsNullOrWhiteSpace(new Localizer(AppLanguage.English)[key]), key);
         }
     }
+
+    [Theory]
+    [InlineData("zh-Hans", AppLanguage.ZhHans)]
+    [InlineData("en", AppLanguage.English)]
+    [InlineData(null, null)]
+    [InlineData("zh-CN", null)]
+    public void Stored_Language_Codes_Map_To_AppLanguage(string? code, AppLanguage? expected)
+    {
+        Assert.Equal(expected, AppLanguageResolver.FromStoredCode(code));
+    }
+
+    [Fact]
+    public void SetLanguage_Updates_Strings_And_Raises_Notifications()
+    {
+        var localizer = new Localizer(AppLanguage.English);
+        var notified = new List<string?>();
+        localizer.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+
+        localizer.SetLanguage(AppLanguage.ZhHans);
+
+        Assert.Equal(AppLanguage.ZhHans, localizer.Language);
+        Assert.Equal("添加币种", localizer[StringKeys.AddCurrency]);
+        Assert.Equal("切换为 English", localizer[StringKeys.SwitchLanguage]);
+        Assert.Contains(string.Empty, notified);
+        Assert.Contains(nameof(Localizer.Language), notified);
+
+        notified.Clear();
+        localizer.SetLanguage(AppLanguage.ZhHans);   // 相同语言不重复通知
+        Assert.Empty(notified);
+    }
 }

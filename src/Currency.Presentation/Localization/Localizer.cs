@@ -1,16 +1,17 @@
 using System.Globalization;
 using System.Resources;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Currency.Core.Currencies;
 
 namespace Currency.Presentation.Localization;
 
-/// <summary>按界面语言取文案。界面在 XAML 里用 <c>{Binding Strings[键名]}</c> 访问。</summary>
-public sealed class Localizer
+/// <summary>按当前语言取文案。语言切换时触发全量属性通知，界面上的 Strings[Key] 绑定自动刷新。</summary>
+public sealed class Localizer : ObservableObject
 {
     private static readonly ResourceManager Manager =
         new("Currency.Presentation.Localization.Strings", typeof(Localizer).Assembly);
 
-    private readonly CultureInfo _culture;
+    private CultureInfo _culture;
 
     public Localizer(AppLanguage language)
     {
@@ -18,7 +19,17 @@ public sealed class Localizer
         _culture = AppLanguageResolver.ToUiCulture(language);
     }
 
-    public AppLanguage Language { get; }
+    public AppLanguage Language { get; private set; }
+
+    /// <summary>切换语言并通知所有绑定。相同语言重复设置时不触发通知。</summary>
+    public void SetLanguage(AppLanguage language)
+    {
+        if (language == Language) return;
+        Language = language;
+        _culture = AppLanguageResolver.ToUiCulture(language);
+        OnPropertyChanged(string.Empty);
+        OnPropertyChanged(nameof(Language));
+    }
 
     /// <summary>缺少译文时回退到英文，键名不存在时返回键名本身。</summary>
     public string this[string key] => Manager.GetString(key, _culture) ?? key;

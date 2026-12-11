@@ -30,4 +30,5 @@ public static class StringKeys
     public const string Remove = "Remove";
     public const string More = "More";
     public const string RateLine = "RateLine";
+    public const string SwitchLanguage = "SwitchLanguage";
 }
