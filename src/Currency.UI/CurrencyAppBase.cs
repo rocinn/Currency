@@ -30,10 +30,19 @@ public abstract class CurrencyAppBase : Application
         CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
 
         var themeLocale = AppLanguageResolver.ToThemeLocale(language);
-        Styles.Add(new SemiTheme { Locale = themeLocale });
-        Styles.Add(new UrsaSemiTheme { Locale = themeLocale });
+        var semiTheme = new SemiTheme { Locale = themeLocale };
+        var ursaTheme = new UrsaSemiTheme { Locale = themeLocale };
+        Styles.Add(semiTheme);
+        Styles.Add(ursaTheme);
 
         Services = AppServices.Create(store, logger, language, CultureInfo.CurrentCulture);
+        Services.MainViewModel.Strings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(Localizer.Language)) return;
+            var locale = AppLanguageResolver.ToThemeLocale(Services.MainViewModel.Strings.Language);
+            semiTheme.Locale = locale;
+            ursaTheme.Locale = locale;
+        };
         Main = Services.MainViewModel;
     }
 }

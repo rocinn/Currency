@@ -9,19 +9,27 @@
         <Grid RowDefinitions="Auto,Auto,*,Auto">
 
             <!-- 工具栏。左边距 7 = 列表行的 3px 色条列 + 币种标签的 4px 左边距，让「添加币种」与下方标签左对齐 -->
-            <Grid Grid.Row="0" Margin="7,12,8,12" ColumnDefinitions="Auto,*,Auto,Auto">
+            <Grid Grid.Row="0" Margin="7,12,8,12" ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                 <Button Grid.Column="0"
                         Classes="Primary"
                         Theme="{StaticResource SolidButton}"
                         Command="{Binding OpenAddDialogCommand}"
                         Content="{Binding Strings[AddCurrency]}" />
-                <u:IconButton Grid.Column="2"
+                <Button Grid.Column="2"
+                        Name="LanguageToggleButton"
+                        Padding="8,4"
+                        Margin="0,0,4,0"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="{Binding Strings[SwitchLanguage]}"
+                        Command="{Binding ToggleLanguageCommand}"
+                        Content="{Binding LanguageToggleText}" />
+                <u:IconButton Grid.Column="3"
                               Theme="{StaticResource BorderlessIconButton}"
                               Icon="{StaticResource SemiIconRefresh}"
                               ToolTip.Tip="{Binding Strings[Refresh]}"
                               IsLoading="{Binding IsRefreshing}"
                               Command="{Binding RefreshCommand}" />
-                <TextBlock Grid.Column="3"
+                <TextBlock Grid.Column="4"
                            Classes="Secondary"
                            Margin="8,0,8,0"
                            VerticalAlignment="Center"
