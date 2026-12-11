@@ -47,6 +47,26 @@ dotnet test tests/Currency.Core.Tests
 主来源是 ExchangeRate-API 开放接口（要求署名，禁止再分发），备用来源是 currency-api。
 应用从用户设备直连，不含遥测。详见随包的 `README.txt` 与 `THIRD-PARTY-NOTICES.txt`。
 
+## 开源项目致谢
+
+感谢以下开源项目及其贡献者：
+
+| 项目 | 用途 | 许可证 |
+|---|---|---|
+| [Avalonia](https://github.com/AvaloniaUI/Avalonia) | 跨平台 .NET UI 框架（含 Inter 字体、无头测试支持） | MIT |
+| [Semi.Avalonia](https://github.com/irihitech/Semi.Avalonia) | Avalonia 的 Semi Design 主题 | MIT |
+| [Ursa](https://github.com/irihitech/Ursa.Avalonia) | Avalonia 控件库（Irihi.Ursa） | MIT |
+| [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | MVVM 源生成器与工具包 | MIT |
+| [.NET](https://github.com/dotnet/runtime) | 运行时（自包含发布时随包分发） | MIT |
+| [xUnit.net v3](https://github.com/xunit/xunit) | 单元测试框架 | Apache-2.0 |
+
+数据与汇率来源：
+
+- 汇率：[ExchangeRate-API](https://www.exchangerate-api.com)（主来源）、[currency-api](https://github.com/fawazahmed0/exchange-api)（备用，CC0 1.0）。
+- 币种：[Unicode CLDR](https://cldr.unicode.org)（币种中英文名称，Unicode License v3）、[维基百科「货币符号」](https://zh.wikipedia.org/wiki/货币符号)（币种符号，CC BY-SA 4.0）。
+
+完整第三方组件声明见 `build/THIRD-PARTY-NOTICES.txt`。
+
 ## 许可证
 
 MIT，见 [LICENSE](LICENSE)。
