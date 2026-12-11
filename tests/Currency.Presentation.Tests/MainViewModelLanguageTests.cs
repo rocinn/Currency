@@ -20,7 +20,9 @@ public class MainViewModelLanguageTests
         Assert.Equal(AppLanguage.ZhHans, viewModel.Strings.Language);
         Assert.Equal("人民币", viewModel.Rows[0].DisplayName);
         Assert.Equal("美元", viewModel.Rows[1].DisplayName);
-        Assert.Equal("EN", viewModel.LanguageToggleText);
+        Assert.Equal("简体中文", viewModel.CurrentLanguageName);
+        Assert.True(viewModel.IsZhHansSelected);
+        Assert.False(viewModel.IsEnglishSelected);
         Assert.StartsWith("更新于 ", viewModel.StatusText);
     }
 
@@ -30,44 +32,50 @@ public class MainViewModelLanguageTests
         var viewModel = await new Harness().CreateViewModelAsync(Harness.Saved("CNY", "USD"));
 
         Assert.Equal(AppLanguage.English, viewModel.Strings.Language);
-        Assert.Equal("中", viewModel.LanguageToggleText);
+        Assert.Equal("English", viewModel.CurrentLanguageName);
+        Assert.False(viewModel.IsZhHansSelected);
+        Assert.True(viewModel.IsEnglishSelected);
         Assert.Equal("Chinese Yuan", viewModel.Rows[0].DisplayName);
     }
 
     [Fact]
-    public async Task ToggleLanguage_Updates_UI_Text_And_Persists_The_Choice()
+    public async Task SetLanguage_Updates_UI_Text_CheckMarks_And_Persists_The_Choice()
     {
         var harness = new Harness();
         var viewModel = await harness.CreateViewModelAsync(Harness.Saved("CNY", "USD") with { BaseCurrency = "CNY", BaseAmount = 1000m });
         Assert.Equal("1 CNY = 0.1429 USD", viewModel.Rows[1].RateText);
 
-        viewModel.ToggleLanguageCommand.Execute(null);
+        viewModel.SetLanguageCommand.Execute("zh-Hans");
 
         Assert.Equal(AppLanguage.ZhHans, viewModel.Strings.Language);
-        Assert.Equal("EN", viewModel.LanguageToggleText);
+        Assert.Equal("简体中文", viewModel.CurrentLanguageName);
+        Assert.True(viewModel.IsZhHansSelected);
+        Assert.False(viewModel.IsEnglishSelected);
         Assert.Equal("人民币", viewModel.Rows[0].DisplayName);
         Assert.Equal("美元", viewModel.Rows[1].DisplayName);
         Assert.StartsWith("更新于 ", viewModel.StatusText);
         Assert.Equal("zh-Hans", (await harness.ReadSavedStateAsync()).Language);
 
-        viewModel.ToggleLanguageCommand.Execute(null);
+        viewModel.SetLanguageCommand.Execute("en");
 
         Assert.Equal(AppLanguage.English, viewModel.Strings.Language);
-        Assert.Equal("中", viewModel.LanguageToggleText);
+        Assert.Equal("English", viewModel.CurrentLanguageName);
+        Assert.False(viewModel.IsZhHansSelected);
+        Assert.True(viewModel.IsEnglishSelected);
         Assert.Equal("US Dollar", viewModel.Rows[1].DisplayName);
         Assert.StartsWith("Updated ", viewModel.StatusText);
         Assert.Equal("en", (await harness.ReadSavedStateAsync()).Language);
     }
 
     [Fact]
-    public async Task ToggleLanguage_Does_Not_Overwrite_The_Text_Being_Edited()
+    public async Task SetLanguage_Does_Not_Overwrite_The_Text_Being_Edited()
     {
         var viewModel = await new Harness().CreateViewModelAsync(Harness.Saved("CNY", "USD"));
         var dollar = viewModel.Rows[1];
         dollar.BeginEdit();
         dollar.AmountText = "12.3";
 
-        viewModel.ToggleLanguageCommand.Execute(null);
+        viewModel.SetLanguageCommand.Execute("zh-Hans");
 
         Assert.True(dollar.IsEditing);
         Assert.True(dollar.IsBase);
@@ -76,7 +84,7 @@ public class MainViewModelLanguageTests
     }
 
     [Fact]
-    public async Task Async_Load_Applies_Saved_Language_And_Notifies_LanguageToggleText()
+    public async Task Async_Load_Applies_Saved_Language_And_Notifies_CurrentLanguageName()
     {
         var logger = new CollectingLogger([]);
         var inner = new InMemoryStateStore();
@@ -97,15 +105,15 @@ public class MainViewModelLanguageTests
 
         // 异步读档尚未完成时，窗口先按初始语言建立绑定
         Assert.False(viewModel.Initialization.IsCompleted);
-        Assert.Equal("中", viewModel.LanguageToggleText);
+        Assert.Equal("English", viewModel.CurrentLanguageName);
 
         var notifications = new List<string?>();
         viewModel.PropertyChanged += (_, e) => notifications.Add(e.PropertyName);
 
         await viewModel.Initialization;
 
-        Assert.Contains(nameof(MainViewModel.LanguageToggleText), notifications);
-        Assert.Equal("EN", viewModel.LanguageToggleText);
+        Assert.Contains(nameof(MainViewModel.CurrentLanguageName), notifications);
+        Assert.Equal("简体中文", viewModel.CurrentLanguageName);
     }
 
     private sealed class YieldingStateStore(IAppStateStore inner) : IAppStateStore

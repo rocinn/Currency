@@ -46,7 +46,11 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         _l.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Localizer.Language))
-                OnPropertyChanged(nameof(LanguageToggleText));
+            {
+                OnPropertyChanged(nameof(CurrentLanguageName));
+                OnPropertyChanged(nameof(IsZhHansSelected));
+                OnPropertyChanged(nameof(IsEnglishSelected));
+            }
         };
         Rows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
         Initialization = InitializeAsync();
@@ -59,8 +63,14 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
 
     public Localizer Strings => _l;
 
-    /// <summary>语言切换按钮上的文字：中文界面显示 EN，英文界面显示 中。</summary>
-    public string LanguageToggleText => _l.Language == AppLanguage.ZhHans ? "EN" : "中";
+    /// <summary>语言下拉按钮上显示的当前语言名称。</summary>
+    public string CurrentLanguageName => _l.Language == AppLanguage.ZhHans ? "简体中文" : "English";
+
+    /// <summary>下拉菜单中简体中文项的勾选状态。</summary>
+    public bool IsZhHansSelected => _l.Language == AppLanguage.ZhHans;
+
+    /// <summary>下拉菜单中 English 项的勾选状态。</summary>
+    public bool IsEnglishSelected => _l.Language == AppLanguage.English;
 
     /// <summary>
     /// 瞬时提示，由界面层在视图进入可视化树后设置。
@@ -106,10 +116,11 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
     [RelayCommand]
     private void OpenAddDialog() => AddCurrencyRequested?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>从语言下拉菜单选择目标语言；选择当前语言时不重复刷新或保存。</summary>
     [RelayCommand]
-    private void ToggleLanguage()
+    private void SetLanguage(string? code)
     {
-        var target = _l.Language == AppLanguage.ZhHans ? AppLanguage.English : AppLanguage.ZhHans;
+        if (AppLanguageResolver.FromStoredCode(code) is not { } target || target == _l.Language) return;
         _l.SetLanguage(target);
         RefreshDisplay();
         SaveSoon();

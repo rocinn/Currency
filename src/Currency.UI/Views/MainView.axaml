@@ -16,14 +16,32 @@
                         Command="{Binding OpenAddDialogCommand}"
                         Content="{Binding Strings[AddCurrency]}" />
                 <Button Grid.Column="2"
-                        Name="LanguageToggleButton"
+                        Name="LanguageDropDownButton"
                         Theme="{StaticResource BorderlessButton}"
                         Padding="8,4"
                         Margin="0,0,4,0"
                         VerticalAlignment="Center"
-                        ToolTip.Tip="{Binding Strings[SwitchLanguage]}"
-                        Command="{Binding ToggleLanguageCommand}"
-                        Content="{Binding LanguageToggleText}" />
+                        ToolTip.Tip="{Binding Strings[SwitchLanguage]}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <PathIcon Width="16" Height="16" Data="{StaticResource SemiIconGlobe}" />
+                        <TextBlock Text="{Binding CurrentLanguageName}" />
+                        <PathIcon Width="12" Height="12" Data="{StaticResource SemiIconChevronDown}" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                            <MenuItem Header="简体中文"
+                                      ToggleType="CheckBox"
+                                      IsChecked="{Binding IsZhHansSelected, Mode=OneWay}"
+                                      Command="{Binding SetLanguageCommand}"
+                                      CommandParameter="zh-Hans" />
+                            <MenuItem Header="English"
+                                      ToggleType="CheckBox"
+                                      IsChecked="{Binding IsEnglishSelected, Mode=OneWay}"
+                                      Command="{Binding SetLanguageCommand}"
+                                      CommandParameter="en" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
                 <u:IconButton Grid.Column="3"
                               Theme="{StaticResource BorderlessIconButton}"
                               Icon="{StaticResource SemiIconRefresh}"

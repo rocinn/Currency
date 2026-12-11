@@ -47,14 +47,39 @@ public class MainViewLanguageTests
 
         try
         {
-            var toggle = Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => b.Name == "LanguageToggleButton");
-            Assert.Same(Application.Current!.FindResource("BorderlessButton"), toggle.Theme);
-            Assert.Equal("中", toggle.Content);
+            var dropdown = Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => b.Name == "LanguageDropDownButton");
+            Assert.Same(Application.Current!.FindResource("BorderlessButton"), dropdown.Theme);
 
-            toggle.Command!.Execute(null);
+            var flyout = Assert.IsType<MenuFlyout>(dropdown.Flyout);
+            var menuItems = flyout.Items.OfType<MenuItem>().ToList();
+            Assert.Equal(2, menuItems.Count);
+            Assert.Equal("简体中文", menuItems[0].Header);
+            Assert.Equal("English", menuItems[1].Header);
+
+            flyout.ShowAt(dropdown);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal("EN", toggle.Content);
+            Assert.False(menuItems[0].IsChecked);
+            Assert.True(menuItems[1].IsChecked);
+            Assert.Equal("English", services.MainViewModel.CurrentLanguageName);
+
+            menuItems[0].Command!.Execute(menuItems[0].CommandParameter);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal("简体中文", services.MainViewModel.CurrentLanguageName);
+            Assert.True(menuItems[0].IsChecked);
+            Assert.False(menuItems[1].IsChecked);
+
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+            flyout.ShowAt(dropdown);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(menuItems[0].IsChecked);
+            Assert.False(menuItems[1].IsChecked);
+
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
             Assert.Equal(new CultureInfo("zh-CN"), semiTheme.Locale);
             Assert.Equal(new CultureInfo("zh-CN"), ursaTheme.Locale);
             Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "添加币种"));
