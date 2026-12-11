@@ -54,6 +54,9 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
 
     public Localizer Strings => _l;
 
+    /// <summary>语言切换按钮上的文字：中文界面显示 EN，英文界面显示 中。</summary>
+    public string LanguageToggleText => _l.Language == AppLanguage.ZhHans ? "EN" : "中";
+
     /// <summary>
     /// 瞬时提示，由界面层在视图进入可视化树后设置。
     /// 启动流程可能在构造函数里就同步跑完，那时还没有界面层，所以先排队，设好之后补发。
@@ -97,6 +100,16 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
 
     [RelayCommand]
     private void OpenAddDialog() => AddCurrencyRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
+    private void ToggleLanguage()
+    {
+        var target = _l.Language == AppLanguage.ZhHans ? AppLanguage.English : AppLanguage.ZhHans;
+        _l.SetLanguage(target);
+        OnPropertyChanged(nameof(LanguageToggleText));
+        RefreshDisplay();
+        SaveSoon();
+    }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private Task Refresh() => RefreshCoreAsync(manual: true);
@@ -203,6 +216,8 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         }
 
         if (loaded.WasReset) Notify(StringKeys.StateReset, NoticeKind.Warning);
+        if (AppLanguageResolver.FromStoredCode(loaded.State.Language) is { } savedLanguage)
+            _l.SetLanguage(savedLanguage);
         BuildRows(loaded.State);
         RefreshDisplay();
 
@@ -393,7 +408,8 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         Rows.Select(row => row.Currency.Code).ToArray(),
         _baseCurrency,
         _baseAmount,
-        _rates.Snapshot);
+        _rates.Snapshot,
+        AppLanguageResolver.ToStoredCode(_l.Language));
 
     private void SaveSoon() => _ = SaveAndReportAsync();
 

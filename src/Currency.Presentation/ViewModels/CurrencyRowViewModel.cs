@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Currency.Core.Currencies;
@@ -8,14 +9,17 @@ namespace Currency.Presentation.ViewModels;
 public partial class CurrencyRowViewModel : ObservableObject
 {
     private readonly ICurrencyRowHost _host;
+    private readonly Localizer _strings;
     private bool _isProgrammatic;
 
     public CurrencyRowViewModel(CurrencyInfo currency, Localizer strings, ICurrencyRowHost host)
     {
         Currency = currency;
         Strings = strings;
+        _strings = strings;
         _host = host;
         DisplayName = strings.CurrencyName(currency);
+        _strings.PropertyChanged += OnStringsPropertyChanged;
     }
 
     public CurrencyInfo Currency { get; }
@@ -23,7 +27,13 @@ public partial class CurrencyRowViewModel : ObservableObject
     /// <summary>界面文案。行内的菜单和标签直接绑定它。</summary>
     public Localizer Strings { get; }
 
-    public string DisplayName { get; }
+    [ObservableProperty] public partial string DisplayName { get; set; } = string.Empty;
+
+    private void OnStringsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(Localizer.Language))
+            DisplayName = _strings.CurrencyName(Currency);
+    }
 
     /// <summary>货币符号（如 $、€、£）。符号和代码相同（如 UZS 的符号就是 UZS）时返回空串，不重复显示。</summary>
     public string SymbolText => Currency.Symbol == Currency.Code ? string.Empty : Currency.Symbol;

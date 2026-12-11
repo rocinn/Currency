@@ -35,6 +35,20 @@ public class CurrencyRowViewModelTests
     }
 
     [Fact]
+    public void DisplayName_Updates_When_Language_Changes()
+    {
+        var strings = new Localizer(AppLanguage.English);
+        var dollar = new CurrencyRowViewModel(CurrencyCatalog.Find("USD")!, strings, new NoopHost());
+        Assert.Equal("US Dollar", dollar.DisplayName);
+
+        strings.SetLanguage(AppLanguage.ZhHans);
+        Assert.Equal("美元", dollar.DisplayName);
+
+        strings.SetLanguage(AppLanguage.English);
+        Assert.Equal("US Dollar", dollar.DisplayName);
+    }
+
+    [Fact]
     public void Every_Currency_Has_A_Symbol_And_Wikipedia_Symbols_Are_Populated()
     {
         Assert.All(CurrencyCatalog.All, currency => Assert.False(string.IsNullOrWhiteSpace(currency.Symbol), currency.Code));
