@@ -48,6 +48,7 @@ public class MainViewLanguageTests
         try
         {
             var toggle = Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => b.Name == "LanguageToggleButton");
+            Assert.Same(Application.Current!.FindResource("BorderlessButton"), toggle.Theme);
             Assert.Equal("中", toggle.Content);
 
             toggle.Command!.Execute(null);

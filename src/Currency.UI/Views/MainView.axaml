@@ -17,6 +17,7 @@
                         Content="{Binding Strings[AddCurrency]}" />
                 <Button Grid.Column="2"
                         Name="LanguageToggleButton"
+                        Theme="{StaticResource BorderlessButton}"
                         Padding="8,4"
                         Margin="0,0,4,0"
                         VerticalAlignment="Center"
