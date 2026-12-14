@@ -11,6 +11,9 @@ internal sealed class AppStateDto
     public string? BaseCurrency { get; set; }
     public string? BaseAmount { get; set; }
     public string? Language { get; set; }
+    public string? Mode { get; set; }
+    public string? CompareTarget { get; set; }
+    public Dictionary<string, string>? CompareAmounts { get; set; }
     public SnapshotDto? RatesCache { get; set; }
 }
 

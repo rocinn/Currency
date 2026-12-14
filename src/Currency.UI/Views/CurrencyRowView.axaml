@@ -11,6 +11,21 @@
         <Style Selector="Border.accent">
             <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
         </Style>
+        <Style Selector="Grid.cheapest">
+            <Setter Property="Background" Value="{DynamicResource LabelTagLightGreenBackground}" />
+        </Style>
+        <Style Selector="Border.cheapestAccent">
+            <Setter Property="Background" Value="{DynamicResource ButtonSolidSuccessBackground}" />
+        </Style>
+        <Style Selector="TextBlock.cheapestValue">
+            <Setter Property="Foreground" Value="{DynamicResource TextBlockSuccessForeground}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Label.cheapestValue">
+            <Setter Property="Background" Value="{DynamicResource LabelTagLightGreenBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBlockSuccessForeground}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
         <Style Selector="TextBox.placeholder">
             <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
         </Style>
@@ -27,8 +42,9 @@
 
     <Grid Name="RowRoot"
           MinHeight="72"
-          ColumnDefinitions="3,72,*,150,40,36"
-          Classes.base="{Binding IsBase}">
+          ColumnDefinitions="3,60,*,150,0,36,32"
+          Classes.base="{Binding IsBase}"
+          Classes.cheapest="{Binding IsCheapest}">
         <!-- 右键菜单。菜单是弹出层，不继承行的 DataContext，由后台代码在打开时设上 -->
         <Grid.ContextMenu>
             <ContextMenu Opening="OnContextMenuOpening">
@@ -39,8 +55,13 @@
             </ContextMenu>
         </Grid.ContextMenu>
 
-        <!-- 基准行左侧的色条 -->
-        <Border Grid.Column="0" Classes="accent" Margin="0,12" CornerRadius="2" IsVisible="{Binding IsBase}" />
+        <!-- 基准行或最省行左侧的色条 -->
+        <Border Grid.Column="0"
+                Margin="0,12"
+                CornerRadius="2"
+                Classes.accent="{Binding IsBase}"
+                Classes.cheapestAccent="{Binding IsCheapest}"
+                IsVisible="{Binding ShowAccent}" />
 
         <Label Grid.Column="1"
                Theme="{StaticResource TagLabel}"
@@ -50,9 +71,30 @@
                Content="{Binding Currency.Code}" />
 
         <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
-            <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding DisplayName}" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0"
+                           Name="CurrencyNameText"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding DisplayName}" />
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            VerticalAlignment="Center">
+                    <Label Theme="{StaticResource TagLabel}"
+                           FontSize="11"
+                           Content="{Binding Strings[TargetBadge]}"
+                           IsVisible="{Binding IsCompareTarget}" />
+                </StackPanel>
+            </Grid>
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Classes="Secondary rate" Text="{Binding RateText}" />
+                <Label Theme="{StaticResource TagLabel}"
+                       Classes="cheapestValue"
+                       FontSize="11"
+                       Content="{Binding Strings[CheapestBadge]}"
+                       IsVisible="{Binding IsCheapest}" />
                 <Label Theme="{StaticResource TagLabel}"
                        Classes="norate"
                        Content="{Binding Strings[NoRate]}"
@@ -62,17 +104,36 @@
 
         <TextBox Grid.Column="3"
                  Name="AmountBox"
-                 Theme="{StaticResource LooklessTextBox}"
+                 Margin="0,0,8,0"
                  Classes.placeholder="{Binding IsPlaceholder}"
                  FontSize="18"
                  TextAlignment="Right"
                  VerticalAlignment="Center"
                  Text="{Binding AmountText, Mode=TwoWay}"
+                 IsVisible="{Binding ShowAmountInput}"
                  GotFocus="OnAmountBoxGotFocus"
                  LostFocus="OnAmountBoxLostFocus" />
 
-        <!-- 金额右侧的货币符号。和代码相同的（如 UZS）不显示 -->
-        <TextBlock Grid.Column="4"
+        <StackPanel Grid.Column="4"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Margin="0,0,6,0"
+                    IsVisible="{Binding IsCompareMode}">
+            <TextBlock Classes="Secondary"
+                       VerticalAlignment="Center"
+                       Margin="0,0,3,0"
+                       Text="→"
+                       IsVisible="{Binding HasConvertedValue}" />
+            <TextBlock Name="ConvertedText"
+                       FontSize="14"
+                       VerticalAlignment="Center"
+                       Text="{Binding ConvertedText}"
+                       Classes.cheapestValue="{Binding IsCheapest}" />
+        </StackPanel>
+
+        <!-- 金额右侧的货币符号。和代码相同的（如 UZS）不显示；比价模式折算列已带符号，不再重复 -->
+        <TextBlock Grid.Column="5"
                    Name="SymbolText"
                    FontSize="15"
                    FontWeight="SemiBold"
@@ -81,9 +142,10 @@
                    VerticalAlignment="Center"
                    Margin="0,0,2,0"
                    Text="{Binding SymbolText}"
-                   IsVisible="{Binding HasSymbol}" />
+                   IsVisible="{Binding ShowSymbol}" />
 
-        <u:IconButton Grid.Column="5"
+        <u:IconButton Grid.Column="6"
+                      Name="MoreButton"
                       Theme="{StaticResource BorderlessIconButton}"
                       Icon="{StaticResource SemiIconMore}"
                       VerticalAlignment="Center"

@@ -5,8 +5,18 @@
              xmlns:vm="using:Currency.Presentation.ViewModels"
              xmlns:views="using:Currency.UI.Views"
              x:DataType="vm:MainViewModel">
+    <UserControl.Styles>
+        <Style Selector="TabControl.modeTabs">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="TabControl.modeTabs TabItem">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="4,4,16,4" />
+        </Style>
+    </UserControl.Styles>
     <Panel>
-        <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
 
             <!-- 工具栏。左边距 7 = 列表行的 3px 色条列 + 币种标签的 4px 左边距，让「添加币种」与下方标签左对齐 -->
             <Grid Grid.Row="0" Margin="7,12,8,12" ColumnDefinitions="Auto,*,Auto,Auto,Auto">
@@ -55,8 +65,52 @@
                            Text="{Binding StatusText}" />
             </Grid>
 
+            <!-- 模式栏：左侧 Tab 标签切换模式（等值换算 / 折算比价），右侧选择折算目标币种 -->
+            <Grid Grid.Row="1" Margin="7,0,16,8" ColumnDefinitions="Auto,*">
+                <TabControl Name="ModeTabs"
+                            Grid.Column="0"
+                            Classes="modeTabs"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            SelectedIndex="{Binding SelectedModeIndex}">
+                    <TabItem Header="{Binding Strings[ModeBase]}" />
+                    <TabItem Header="{Binding Strings[ModeCompare]}" />
+                </TabControl>
+                <Button Name="CompareTargetButton"
+                        Grid.Column="1"
+                        Theme="{StaticResource BorderlessButton}"
+                        Padding="8,4"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding IsCompareMode}">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <TextBlock Classes="Secondary" Text="{Binding Strings[CompareTargetLabel]}" />
+                        <TextBlock FontWeight="SemiBold"
+                                   MaxWidth="120"
+                                   TextTrimming="CharacterEllipsis"
+                                   Text="{Binding CompareTargetName}" />
+                        <PathIcon Width="12" Height="12" Data="{StaticResource SemiIconChevronDown}" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <!-- MenuFlyoutPresenter 只在 popup 创建时物化容器，Opening 里改 Items 不会刷新（Avalonia 12.2.1），
+                             所以用 ItemsSource 绑定 Rows，让集合在打开前就绪，菜单项随币种列表自动增删。 -->
+                        <MenuFlyout ItemsSource="{Binding Rows}">
+                            <MenuFlyout.ItemContainerTheme>
+                                <ControlTheme x:DataType="vm:CurrencyRowViewModel"
+                                              TargetType="MenuItem"
+                                              BasedOn="{StaticResource {x:Type MenuItem}}">
+                                    <Setter Property="Header" Value="{Binding MenuHeaderText}" />
+                                    <Setter Property="Command" Value="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).SetCompareTargetCommand}" />
+                                    <Setter Property="CommandParameter" Value="{Binding Currency.Code}" />
+                                </ControlTheme>
+                            </MenuFlyout.ItemContainerTheme>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+
             <!-- 横幅区：只在有内容时占位。三条横幅由 ViewModel 保证同一时刻只显示一条。 -->
-            <StackPanel Grid.Row="1" Margin="16,0,16,8" Spacing="8">
+            <StackPanel Grid.Row="2" Margin="16,0,16,8" Spacing="8">
                 <u:Banner Type="Error"
                           Header="{Binding ErrorBannerText}"
                           CanClose="False"
@@ -78,8 +132,29 @@
                           IsVisible="{Binding InfoBannerText, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </StackPanel>
 
+            <!-- 比价列头：左边距 3+60=63 对应行前色条与代码徽标列，右边距 68=32+36 对应更多按钮与符号列，双列宽与行内金额/折算列一致 -->
+            <Grid Grid.Row="3"
+                  Margin="63,0,68,4"
+                  ColumnDefinitions="*,88,96"
+                  IsVisible="{Binding IsCompareMode}">
+                <TextBlock Grid.Column="1"
+                           Name="PayAmountColumnHeader"
+                           Classes="Secondary"
+                           FontSize="12"
+                           HorizontalAlignment="Right"
+                           Margin="0,0,8,0"
+                           Text="{Binding Strings[PayAmountColumn]}" />
+                <TextBlock Grid.Column="2"
+                           Name="ConvertedColumnHeader"
+                           Classes="Secondary"
+                           FontSize="12"
+                           HorizontalAlignment="Right"
+                           Margin="0,0,6,0"
+                           Text="{Binding ConvertedColumnHeader}" />
+            </Grid>
+
             <!-- 币种列表 -->
-            <ScrollViewer Grid.Row="2">
+            <ScrollViewer Grid.Row="4">
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:CurrencyRowViewModel">
@@ -90,7 +165,7 @@
             </ScrollViewer>
 
             <!-- 空状态 -->
-            <StackPanel Grid.Row="2"
+            <StackPanel Grid.Row="4"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Spacing="12"
@@ -106,7 +181,7 @@
             </StackPanel>
 
             <!-- 状态栏：来源链接（主来源的署名原文）和免责声明。更新时间在工具栏右侧。 -->
-            <Border Grid.Row="3" Padding="16,8">
+            <Border Grid.Row="5" Padding="16,8">
                 <Grid ColumnDefinitions="*,Auto" ClipToBounds="True">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" ClipToBounds="True">
                         <TextBlock Classes="Tertiary"

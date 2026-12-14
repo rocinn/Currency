@@ -170,4 +170,55 @@ public class StateRepositoryTests
         Assert.Null(result.State.Language);
         Assert.False(result.WasReset);
     }
+
+    [Fact]
+    public async Task Compare_Mode_Settings_Round_Trip()
+    {
+        var store = new InMemoryStateStore();
+        var repository = CreateRepository(store);
+        var amounts = new Dictionary<string, decimal>(StringComparer.Ordinal)
+        {
+            ["USD"] = 100m,
+            ["JPY"] = 15000m,
+        };
+
+        await repository.SaveAsync(
+            new AppState(["CNY", "USD", "JPY"], "CNY", 1m, SimpleSnapshot(),
+                Mode: "compare", CompareTarget: "CNY", CompareAmounts: amounts),
+            CancellationToken.None);
+
+        var json = Encoding.UTF8.GetString(store.Data!);
+        Assert.Contains("\"schemaVersion\": 1", json);
+        Assert.Contains("\"mode\": \"compare\"", json);
+        Assert.Contains("\"compareTarget\": \"CNY\"", json);
+        Assert.Contains("\"USD\": \"100\"", json);
+
+        var loaded = await repository.LoadAsync(CancellationToken.None);
+        Assert.False(loaded.WasReset);
+        Assert.Equal("compare", loaded.State.Mode);
+        Assert.Equal("CNY", loaded.State.CompareTarget);
+        Assert.NotNull(loaded.State.CompareAmounts);
+        Assert.Equal(100m, loaded.State.CompareAmounts!["USD"]);
+        Assert.Equal(15000m, loaded.State.CompareAmounts!["JPY"]);
+    }
+
+    [Fact]
+    public async Task Legacy_And_Invalid_Compare_Fields_Are_Repaired()
+    {
+        // 旧文件没有新字段：默认等值换算，目标优先 CNY，没有 CNY 时取首行
+        var legacy = InMemoryStateStore.WithJson(
+            """{"schemaVersion":1,"currencies":["USD","JPY"],"baseCurrency":"USD","baseAmount":"1"}""");
+        var legacyState = (await CreateRepository(legacy).LoadAsync(CancellationToken.None)).State;
+        Assert.Null(legacyState.Mode);
+        Assert.Equal("USD", legacyState.CompareTarget);
+        Assert.Null(legacyState.CompareAmounts);
+
+        var withCny = InMemoryStateStore.WithJson(
+            """{"schemaVersion":1,"currencies":["USD","CNY"],"mode":"invalid","compareTarget":"ZZZ","compareAmounts":{"USD":"-5","JPY":"10","CNY":"abc"}}""");
+        var repaired = (await CreateRepository(withCny).LoadAsync(CancellationToken.None)).State;
+        Assert.Null(repaired.Mode);
+        Assert.Equal("CNY", repaired.CompareTarget);
+        Assert.NotNull(repaired.CompareAmounts);
+        Assert.Empty(repaired.CompareAmounts!);
+    }
 }

@@ -27,7 +27,12 @@ public partial class CurrencyRowViewModel : ObservableObject
     /// <summary>界面文案。行内的菜单和标签直接绑定它。</summary>
     public Localizer Strings { get; }
 
-    [ObservableProperty] public partial string DisplayName { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MenuHeaderText))]
+    public partial string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>折算目标下拉菜单项的文本：币种代码 · 显示名。</summary>
+    public string MenuHeaderText => $"{Currency.Code} · {DisplayName}";
 
     private void OnStringsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -39,6 +44,9 @@ public partial class CurrencyRowViewModel : ObservableObject
     public string SymbolText => Currency.Symbol == Currency.Code ? string.Empty : Currency.Symbol;
 
     public bool HasSymbol => SymbolText.Length > 0;
+
+    /// <summary>比价模式下折算列已自带目标币符号，隐藏右侧货币符号。</summary>
+    public bool ShowSymbol => HasSymbol && !IsCompareMode;
 
     /// <summary>金额框里的文本。基准行只由用户驱动，其余行由程序写入。</summary>
     [ObservableProperty] public partial string AmountText { get; set; } = string.Empty;
@@ -53,6 +61,41 @@ public partial class CurrencyRowViewModel : ObservableObject
 
     /// <summary>当前快照里没有这个币种。</summary>
     [ObservableProperty] public partial bool HasNoRate { get; set; }
+
+    /// <summary>当前是否处于折算比价模式。</summary>
+    [ObservableProperty] public partial bool IsCompareMode { get; set; }
+
+    /// <summary>折算比价模式下，本行是折算目标行。</summary>
+    [ObservableProperty] public partial bool IsCompareTarget { get; set; }
+
+    /// <summary>折算比价模式下，本行是有效折算金额最低的行。</summary>
+    [ObservableProperty] public partial bool IsCheapest { get; set; }
+
+    /// <summary>折算比价模式下显示的目标币金额（含货币符号），无有效金额时为 —。</summary>
+    [ObservableProperty] public partial string ConvertedText { get; set; } = string.Empty;
+
+    /// <summary>等值换算模式始终显示金额输入框；比价模式的目标行隐藏输入框。</summary>
+    public bool ShowAmountInput => !IsCompareTarget;
+
+    /// <summary>基准行或最省行显示左侧色条。</summary>
+    public bool ShowAccent => IsBase || IsCheapest;
+
+    /// <summary>比价模式下有有效折算金额时显示箭头前缀。</summary>
+    public bool HasConvertedValue => IsCompareMode && ConvertedText.Length > 0 && ConvertedText != "—";
+
+    partial void OnIsCompareTargetChanged(bool value) => OnPropertyChanged(nameof(ShowAmountInput));
+
+    partial void OnIsBaseChanged(bool value) => OnPropertyChanged(nameof(ShowAccent));
+
+    partial void OnIsCheapestChanged(bool value) => OnPropertyChanged(nameof(ShowAccent));
+
+    partial void OnIsCompareModeChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSymbol));
+        OnPropertyChanged(nameof(HasConvertedValue));
+    }
+
+    partial void OnConvertedTextChanged(string value) => OnPropertyChanged(nameof(HasConvertedValue));
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]

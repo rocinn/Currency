@@ -11,6 +11,33 @@ public partial class CurrencyRowView : UserControl
     public CurrencyRowView()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => ApplyColumnLayout();
+    }
+
+    private CurrencyRowViewModel? _observedRow;
+
+    // 等值模式不显示折算列（宽度 0），金额框保持原有 150px 右对齐；比价模式切换为双列
+    private void ApplyColumnLayout()
+    {
+        if (_observedRow is not null) _observedRow.PropertyChanged -= OnRowPropertyChanged;
+        _observedRow = DataContext as CurrencyRowViewModel;
+        if (_observedRow is not null) _observedRow.PropertyChanged += OnRowPropertyChanged;
+        UpdateColumnDefinitions();
+    }
+
+    private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(CurrencyRowViewModel.IsCompareMode) or "")
+            UpdateColumnDefinitions();
+    }
+
+    private void UpdateColumnDefinitions()
+    {
+        if (this.FindControl<Grid>("RowRoot") is not { } root) return;
+        root.ColumnDefinitions = new ColumnDefinitions(
+            DataContext is CurrencyRowViewModel { IsCompareMode: true }
+                ? "3,60,*,88,96,36,32"
+                : "3,60,*,150,0,36,32");
     }
 
     private CurrencyRowViewModel? ViewModel => DataContext as CurrencyRowViewModel;

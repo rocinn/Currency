@@ -63,4 +63,40 @@ public class CurrencyRowViewModelTests
         Assert.Equal("Bs", CurrencyCatalog.Find("VES")!.Symbol);
         Assert.Equal("Bs", CurrencyCatalog.Find("VED")!.Symbol);
     }
+
+    [Fact]
+    public void Compare_Target_Row_Hides_Amount_Input()
+    {
+        var strings = new Localizer(AppLanguage.English);
+        var yuan = new CurrencyRowViewModel(CurrencyCatalog.Find("CNY")!, strings, new NoopHost());
+        Assert.True(yuan.ShowAmountInput);
+
+        yuan.IsCompareTarget = true;
+        Assert.False(yuan.ShowAmountInput);
+
+        yuan.IsCompareTarget = false;
+        Assert.True(yuan.ShowAmountInput);
+    }
+
+    [Fact]
+    public void Compare_Strings_Are_Localized_In_Both_Languages()
+    {
+        var strings = new Localizer(AppLanguage.ZhHans);
+        Assert.Equal("等值换算", strings[StringKeys.ModeBase]);
+        Assert.Equal("折算比价", strings[StringKeys.ModeCompare]);
+        Assert.Equal("折算为", strings[StringKeys.CompareTargetLabel]);
+        Assert.Equal("目标币种", strings[StringKeys.TargetBadge]);
+        Assert.Equal("最省", strings[StringKeys.CheapestBadge]);
+        Assert.Equal("支付金额", strings[StringKeys.PayAmountColumn]);
+        Assert.Equal("≈ CNY", strings.Format(StringKeys.ConvertedColumn, "CNY"));
+
+        strings.SetLanguage(AppLanguage.English);
+        Assert.Equal("Equivalent", strings[StringKeys.ModeBase]);
+        Assert.Equal("Compare", strings[StringKeys.ModeCompare]);
+        Assert.Equal("Convert to", strings[StringKeys.CompareTargetLabel]);
+        Assert.Equal("Target", strings[StringKeys.TargetBadge]);
+        Assert.Equal("Cheapest", strings[StringKeys.CheapestBadge]);
+        Assert.Equal("Amount", strings[StringKeys.PayAmountColumn]);
+        Assert.Equal("≈ CNY", strings.Format(StringKeys.ConvertedColumn, "CNY"));
+    }
 }

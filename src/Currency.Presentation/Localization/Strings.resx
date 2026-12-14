@@ -40,4 +40,12 @@
   <data name="More" xml:space="preserve"><value>More</value></data>
   <data name="RateLine" xml:space="preserve"><value>1 {0} = {1} {2}</value></data>
   <data name="SwitchLanguage" xml:space="preserve"><value>Switch to 中文</value></data>
+  <data name="ModeBase" xml:space="preserve"><value>Equivalent</value></data>
+  <data name="ModeCompare" xml:space="preserve"><value>Compare</value></data>
+  <data name="CompareTargetLabel" xml:space="preserve"><value>Convert to</value></data>
+  <data name="TargetBadge" xml:space="preserve"><value>Target</value></data>
+  <data name="TargetRowHint" xml:space="preserve"><value>Comparison target</value></data>
+  <data name="CheapestBadge" xml:space="preserve"><value>Cheapest</value></data>
+  <data name="PayAmountColumn" xml:space="preserve"><value>Amount</value></data>
+  <data name="ConvertedColumn" xml:space="preserve"><value>≈ {0}</value></data>
 </root>

@@ -31,4 +31,12 @@ public static class StringKeys
     public const string More = "More";
     public const string RateLine = "RateLine";
     public const string SwitchLanguage = "SwitchLanguage";
+    public const string ModeBase = "ModeBase";
+    public const string ModeCompare = "ModeCompare";
+    public const string CompareTargetLabel = "CompareTargetLabel";
+    public const string TargetBadge = "TargetBadge";
+    public const string TargetRowHint = "TargetRowHint";
+    public const string CheapestBadge = "CheapestBadge";
+    public const string PayAmountColumn = "PayAmountColumn";
+    public const string ConvertedColumn = "ConvertedColumn";
 }

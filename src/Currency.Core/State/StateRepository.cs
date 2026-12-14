@@ -66,6 +66,10 @@ public sealed class StateRepository(IAppStateStore store, Func<AppState> default
             BaseCurrency = state.BaseCurrency,
             BaseAmount = state.BaseAmount?.ToString(CultureInfo.InvariantCulture),
             Language = state.Language,
+            Mode = state.Mode == "compare" ? "compare" : null,
+            CompareTarget = state.CompareTarget,
+            CompareAmounts = state.CompareAmounts?
+                .ToDictionary(pair => pair.Key, pair => pair.Value.ToString(CultureInfo.InvariantCulture), StringComparer.Ordinal),
         };
 
         if (state.CachedSnapshot is { } snapshot)
@@ -98,11 +102,29 @@ public sealed class StateRepository(IAppStateStore store, Func<AppState> default
             ? parsed
             : null;
         var language = dto.Language is "zh-Hans" or "en" ? dto.Language : null;
+        var mode = dto.Mode == "compare" ? "compare" : null;
+        var compareTarget = dto.CompareTarget is { } target && currencies.Contains(target)
+            ? target
+            : currencies.Contains("CNY") ? "CNY" : currencies.FirstOrDefault();
+        Dictionary<string, decimal>? compareAmounts = null;
+        if (dto.CompareAmounts is { } storedAmounts)
+        {
+            compareAmounts = new Dictionary<string, decimal>(StringComparer.Ordinal);
+            foreach (var (amountCode, text) in storedAmounts)
+            {
+                if (currencies.Contains(amountCode)
+                    && decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                    && value > 0)
+                {
+                    compareAmounts[amountCode] = value;
+                }
+            }
+        }
 
-        if (currencies.Count == 0) return new AppState(currencies, null, null, snapshot, language);
+        if (currencies.Count == 0) return new AppState(currencies, null, null, snapshot, language, mode, compareTarget, compareAmounts);
 
         var baseCurrency = dto.BaseCurrency is { } code && currencies.Contains(code) ? code : currencies[0];
-        return new AppState(currencies, baseCurrency, amount ?? 1m, snapshot, language);
+        return new AppState(currencies, baseCurrency, amount ?? 1m, snapshot, language, mode, compareTarget, compareAmounts);
     }
 
     private static RateSnapshot? FromSnapshotDto(SnapshotDto? dto)

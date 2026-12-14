@@ -27,6 +27,8 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
     private ConversionTable? _table;
     private string? _baseCurrency;
     private decimal? _baseAmount;
+    private string _compareTarget = "CNY";
+    private readonly Dictionary<string, decimal> _compareAmounts = new(StringComparer.Ordinal);
     private INotificationService? _notifications;
     private RateProviderErrorKind? _errorKind;
     private bool _firstRefreshFinished;
@@ -50,6 +52,8 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
                 OnPropertyChanged(nameof(CurrentLanguageName));
                 OnPropertyChanged(nameof(IsZhHansSelected));
                 OnPropertyChanged(nameof(IsEnglishSelected));
+                OnPropertyChanged(nameof(CompareTargetName));
+                OnPropertyChanged(nameof(ConvertedColumnHeader));
             }
         };
         Rows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
@@ -124,6 +128,80 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         _l.SetLanguage(target);
         RefreshDisplay();
         SaveSoon();
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBaseMode))]
+    [NotifyPropertyChangedFor(nameof(SelectedModeIndex))]
+    public partial bool IsCompareMode { get; set; }
+
+    public bool IsBaseMode => !IsCompareMode;
+
+    /// <summary>模式标签页的选中索引：0 为等值换算，1 为折算比价。</summary>
+    public int SelectedModeIndex
+    {
+        get => IsCompareMode ? 1 : 0;
+        set => SetCompareMode(value == 1);
+    }
+
+    public string CompareTargetCode => _compareTarget;
+
+    public string CompareTargetName => CurrencyCatalog.Find(_compareTarget) is { } info
+        ? _l.CurrencyName(info)
+        : _compareTarget;
+
+    public string ConvertedColumnHeader => _l.Format(StringKeys.ConvertedColumn, _compareTarget);
+
+    [RelayCommand]
+    private void SetMode(string? mode) => SetCompareMode(mode == "compare");
+
+    public void SetCompareMode(bool compare)
+    {
+        if (IsCompareMode == compare) return;
+        IsCompareMode = compare;
+        if (compare) EnsureCompareTargetValid(moveToTop: true);
+        UpdateFlags();
+        RefreshDisplay();
+        SaveSoon();
+    }
+
+    [RelayCommand]
+    private void SetCompareTarget(string? code)
+    {
+        if (!IsCompareMode || code is null || code == _compareTarget) return;
+        if (!Rows.Any(row => row.Currency.Code == code)) return;
+
+        _compareTarget = code;
+        EnsureCompareTargetValid(moveToTop: true);
+        UpdateFlags();
+        RefreshDisplay();
+        SaveSoon();
+    }
+
+    private void NotifyCompareTargetChanged()
+    {
+        OnPropertyChanged(nameof(CompareTargetCode));
+        OnPropertyChanged(nameof(CompareTargetName));
+        OnPropertyChanged(nameof(ConvertedColumnHeader));
+    }
+
+    private void EnsureCompareTargetValid(bool moveToTop)
+    {
+        if (Rows.Count == 0)
+        {
+            _compareTarget = "CNY";
+        }
+        else if (!Rows.Any(row => row.Currency.Code == _compareTarget))
+        {
+            _compareTarget = Rows[0].Currency.Code;
+        }
+
+        if (moveToTop)
+        {
+            var targetIndex = Rows.ToList().FindIndex(row => row.Currency.Code == _compareTarget);
+            if (targetIndex > 0) Rows.Move(targetIndex, 0);
+        }
+        NotifyCompareTargetChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
@@ -252,6 +330,14 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
             ? saved
             : Rows.FirstOrDefault()?.Currency.Code;
         _baseAmount = state.BaseAmount;
+        IsCompareMode = state.Mode == "compare";
+        _compareTarget = state.CompareTarget ?? "CNY";
+        _compareAmounts.Clear();
+        if (state.CompareAmounts is { } savedAmounts)
+        {
+            foreach (var (code, value) in savedAmounts) _compareAmounts[code] = value;
+        }
+        EnsureCompareTargetValid(moveToTop: IsCompareMode);
         _rates.AdoptCachedSnapshot(state.CachedSnapshot);
         UpdateFlags();
     }
@@ -266,6 +352,18 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
 
     private void OnUserEditedAmount(object? sender, CurrencyRowViewModel row)
     {
+        if (IsCompareMode)
+        {
+            if (row.Currency.Code == _compareTarget) return;
+            if (AmountParser.Parse(row.AmountText, _culture) is { } compareAmount && compareAmount > 0)
+                _compareAmounts[row.Currency.Code] = compareAmount;
+            else
+                _compareAmounts.Remove(row.Currency.Code);
+            RefreshDisplay();
+            SaveSoon();
+            return;
+        }
+
         // 编辑哪行，哪行即基准。金额为 null 表示当前输入无效。
         _baseCurrency = row.Currency.Code;
         _baseAmount = AmountParser.Parse(row.AmountText, _culture);
@@ -281,22 +379,85 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
             row.SetAmountFromProgram(AmountFormatter.Format(amount, row.Currency.MinorUnits, _culture));
             row.IsPlaceholder = false;
         }
+        else if (IsCompareMode && !row.IsCompareTarget && _compareAmounts.TryGetValue(row.Currency.Code, out var compareAmount))
+        {
+            row.SetAmountFromProgram(AmountFormatter.Format(compareAmount, row.Currency.MinorUnits, _culture));
+            row.IsPlaceholder = false;
+        }
     }
 
     /// <summary>重建系数表，然后刷新所有行的金额、汇率行和标记，最后更新状态栏和横幅。</summary>
     private void RefreshDisplay()
     {
-        // 有系数表就说明 _baseCurrency 非空
-        _table = _rates.Snapshot is { } snapshot && _baseCurrency is not null
-            && ConversionTable.TryCreate(snapshot, _baseCurrency!, out var table)
+        var baseCode = IsCompareMode ? _compareTarget : _baseCurrency;
+        _table = _rates.Snapshot is { } snapshot && baseCode is not null
+            && ConversionTable.TryCreate(snapshot, baseCode, out var table)
             ? table
             : null;
+
+        CurrencyRowViewModel? cheapestRow = null;
+        decimal? cheapestValue = null;
+        var targetInfo = CurrencyCatalog.Find(_compareTarget);
 
         foreach (var row in Rows)
         {
             var hasRate = _table?.Contains(row.Currency.Code) == true;
+            row.IsCompareMode = IsCompareMode;
+            row.IsCompareTarget = IsCompareMode && row.Currency.Code == _compareTarget;
+            row.IsCheapest = false;
+            row.HasNoRate = _table is not null && !hasRate && !row.IsCompareTarget;
+
+            if (row.IsCompareTarget)
+            {
+                row.IsBase = false;
+                row.RateText = _l[StringKeys.TargetRowHint];
+                row.ConvertedText = string.Empty;
+                row.SetAmountFromProgram(string.Empty);
+                row.IsPlaceholder = false;
+                continue;
+            }
+
+            if (IsCompareMode)
+            {
+                row.IsBase = false;
+                row.RateText = hasRate
+                    ? _l.Format(
+                        StringKeys.RateLine,
+                        row.Currency.Code,
+                        AmountFormatter.Format(1m / _table![row.Currency.Code], row.Currency.MinorUnits, _culture),
+                        _compareTarget)
+                    : string.Empty;
+
+                var hasAmount = _compareAmounts.TryGetValue(row.Currency.Code, out var amount);
+                if (!row.IsEditing)
+                {
+                    row.SetAmountFromProgram(hasAmount
+                        ? AmountFormatter.Format(amount, row.Currency.MinorUnits, _culture)
+                        : string.Empty);
+                    row.IsPlaceholder = false;
+                }
+
+                if (hasAmount && hasRate && targetInfo is not null)
+                {
+                    var converted = amount / _table![row.Currency.Code];
+                    row.ConvertedText = targetInfo.Symbol + " "
+                        + AmountFormatter.Format(converted, targetInfo.MinorUnits, _culture);
+                    if (cheapestValue is null || converted < cheapestValue)
+                    {
+                        cheapestValue = converted;
+                        cheapestRow = row;
+                    }
+                }
+                else
+                {
+                    row.ConvertedText = "—";
+                }
+                continue;
+            }
+
+            // 以下为原有等值换算逻辑
             row.IsBase = row.Currency.Code == _baseCurrency;
-            row.HasNoRate = _table is not null && !hasRate;
+            row.ConvertedText = string.Empty;
             row.RateText = hasRate && !row.IsBase
                 ? _l.Format(
                     StringKeys.RateLine,
@@ -312,9 +473,9 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
                 continue;
             }
 
-            if (hasRate && _baseAmount is { } amount)
+            if (hasRate && _baseAmount is { } baseAmount)
             {
-                row.SetAmountFromProgram(AmountFormatter.Format(amount * _table![row.Currency.Code], row.Currency.MinorUnits, _culture));
+                row.SetAmountFromProgram(AmountFormatter.Format(baseAmount * _table![row.Currency.Code], row.Currency.MinorUnits, _culture));
                 row.IsPlaceholder = false;
             }
             else
@@ -325,6 +486,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
             }
         }
 
+        if (cheapestRow is not null) cheapestRow.IsCheapest = true;
         UpdateStatus();
     }
 
@@ -341,8 +503,11 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
     {
         for (var index = 0; index < Rows.Count; index++)
         {
-            Rows[index].CanMoveUp = index > 0;
-            Rows[index].CanMoveDown = index < Rows.Count - 1;
+            // 比价模式下目标行固定在第一行：目标行不可下移，紧邻目标行的普通行不可上移
+            var isTarget = IsCompareMode && Rows[index].Currency.Code == _compareTarget;
+            var isAfterTarget = IsCompareMode && index > 0 && Rows[index - 1].Currency.Code == _compareTarget;
+            Rows[index].CanMoveUp = index > 0 && !isTarget && !isAfterTarget;
+            Rows[index].CanMoveDown = index < Rows.Count - 1 && !isTarget;
         }
     }
 
@@ -357,6 +522,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         if (index < 0 || target < 0 || target >= Rows.Count) return;
 
         Rows.Move(index, target);
+        EnsureCompareTargetValid(moveToTop: IsCompareMode);
         UpdateFlags();
         SaveSoon();
     }
@@ -368,6 +534,8 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
 
         var wasBase = row.Currency.Code == _baseCurrency;
         Rows.RemoveAt(index);
+        _compareAmounts.Remove(row.Currency.Code);
+        EnsureCompareTargetValid(moveToTop: IsCompareMode);
 
         if (Rows.Count == 0)
         {
@@ -376,10 +544,10 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         }
         else if (wasBase)
         {
-            // 优先取下一行，否则取上一行；金额沿用该行当前的显示值，解析不了时为 1
+            // 优先取下一行，否则取上一行；等值模式金额沿用该行当前显示值，比价模式回退为 1
             var successor = Rows[Math.Min(index, Rows.Count - 1)];
             _baseCurrency = successor.Currency.Code;
-            _baseAmount = AmountParser.Parse(successor.AmountText, _culture) ?? 1m;
+            _baseAmount = IsCompareMode ? 1m : AmountParser.Parse(successor.AmountText, _culture) ?? 1m;
         }
 
         UpdateFlags();
@@ -398,6 +566,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
             _baseAmount = 1m;
         }
 
+        EnsureCompareTargetValid(moveToTop: IsCompareMode);
         UpdateFlags();
         RefreshDisplay();
         SaveSoon();
@@ -424,7 +593,10 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         _baseCurrency,
         _baseAmount,
         _rates.Snapshot,
-        AppLanguageResolver.ToStoredCode(_l.Language));
+        AppLanguageResolver.ToStoredCode(_l.Language),
+        IsCompareMode ? "compare" : null,
+        _compareTarget,
+        _compareAmounts.Count > 0 ? new Dictionary<string, decimal>(_compareAmounts, StringComparer.Ordinal) : null);
 
     private void SaveSoon() => _ = SaveAndReportAsync();
 

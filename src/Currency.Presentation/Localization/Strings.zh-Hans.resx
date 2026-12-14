@@ -40,4 +40,12 @@
   <data name="More" xml:space="preserve"><value>更多</value></data>
   <data name="RateLine" xml:space="preserve"><value>1 {0} = {1} {2}</value></data>
   <data name="SwitchLanguage" xml:space="preserve"><value>切换为 English</value></data>
+  <data name="ModeBase" xml:space="preserve"><value>等值换算</value></data>
+  <data name="ModeCompare" xml:space="preserve"><value>折算比价</value></data>
+  <data name="CompareTargetLabel" xml:space="preserve"><value>折算为</value></data>
+  <data name="TargetBadge" xml:space="preserve"><value>目标币种</value></data>
+  <data name="TargetRowHint" xml:space="preserve"><value>折算目标币种，无需输入</value></data>
+  <data name="CheapestBadge" xml:space="preserve"><value>最省</value></data>
+  <data name="PayAmountColumn" xml:space="preserve"><value>支付金额</value></data>
+  <data name="ConvertedColumn" xml:space="preserve"><value>≈ {0}</value></data>
 </root>

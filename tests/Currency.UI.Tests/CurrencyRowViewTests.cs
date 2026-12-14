@@ -121,6 +121,58 @@ public class CurrencyRowViewTests
     }
 
     [AvaloniaFact]
+    public async Task The_Amount_Box_Has_A_Visible_Fill_And_Padding()
+    {
+        var (viewModel, window) = await CreateAsync();
+        try
+        {
+            var boxes = window.GetVisualDescendants().OfType<TextBox>()
+                .Where(box => box.Name == "AmountBox")
+                .ToList();
+
+            Assert.NotEmpty(boxes);
+            Assert.All(boxes, box =>
+            {
+                // 金额框必须有可见底色和内边距，让用户一眼看出这里可以输入
+                var fill = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(box.Background);
+                Assert.True(fill.Color.A > 0);
+                Assert.True(box.Padding.Left > 0 && box.Padding.Right > 0);
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Base_Mode_Amount_Box_Sits_Right_Next_To_Its_Symbol()
+    {
+        var (viewModel, window) = await CreateAsync();
+        try
+        {
+            var rowView = window.GetVisualDescendants().OfType<CurrencyRowView>().First();
+            var root = rowView.FindControl<Grid>("RowRoot")!;
+            var box = rowView.FindControl<TextBox>("AmountBox")!;
+            var symbol = rowView.FindControl<TextBlock>("SymbolText")!;
+
+            // 符号列固定 36px 且右对齐（右边距 2px + 更多按钮列 32px），为不同宽度符号预留统一空间
+            Assert.Equal(root.Bounds.Width, symbol.Bounds.Right + 2 + 32, precision: 1);
+
+            // 不同货币符号（$、€、HK$）宽度不同，但所有行的金额输入框右缘必须在同一垂直线上
+            var rightEdges = window.GetVisualDescendants().OfType<CurrencyRowView>()
+                .Select(view => view.FindControl<TextBox>("AmountBox")!)
+                .Select(b => b.TranslatePoint(new Point(b.Bounds.Width, 0), window)!.Value.X)
+                .ToList();
+            Assert.All(rightEdges, edge => Assert.Equal(rightEdges[0], edge, precision: 1));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_Add_Button_Aligns_With_The_Code_Badge()
     {
         var (viewModel, window) = await CreateAsync();
