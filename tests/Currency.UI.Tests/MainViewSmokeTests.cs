@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -46,6 +47,41 @@ public class MainViewSmokeTests
             Assert.Equal(viewModel.Rows.Count, boxes.Count);
             Assert.Equal(5, boxes.Count);
             Assert.Contains(window.GetVisualDescendants().OfType<HyperlinkButton>(), button => !button.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Source_Bar_Sticks_To_The_Window_Bottom_Even_When_The_List_Overflows()
+    {
+        var viewModel = await CreateOfflineViewModelAsync();
+        var window = new Window { Width = 480, Height = 720, Content = new MainView { DataContext = viewModel } };
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        try
+        {
+            var sourceBar = window.GetVisualDescendants().OfType<Border>()
+                .First(border => Grid.GetRow(border) == 4);
+
+            // 少量行时来源行就应贴住窗口底
+            var bottom = sourceBar.TranslatePoint(new Point(0, sourceBar.Bounds.Height), window)!.Value.Y;
+            Assert.Equal(window.Bounds.Height, bottom, precision: 1);
+
+            // 币种多到列表溢出出现滚动条时，来源行仍贴住窗口底
+            foreach (var code in new[] { "KRW", "SGD", "THB", "VND", "MYR", "PHP", "RUB", "TRY" })
+            {
+                if (Currency.Core.Currencies.CurrencyCatalog.Find(code) is { } currency)
+                    viewModel.AddCurrency(currency);
+            }
+            Dispatcher.UIThread.RunJobs();
+
+            var bottomAfter = sourceBar.TranslatePoint(new Point(0, sourceBar.Bounds.Height), window)!.Value.Y;
+            Assert.Equal(window.Bounds.Height, bottomAfter, precision: 1);
         }
         finally
         {

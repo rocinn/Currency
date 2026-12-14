@@ -244,25 +244,18 @@ public class MainViewCompareTests
             Assert.True(more.Bounds.Right <= root.Bounds.Width + 1);
             Assert.True(name.Bounds.Width > 40);
 
+            // 折算值独占输入框下方一行，不再与金额框并排挤占宽度（坐标统一换算到行根容器）
+            var boxBottom = box.TranslatePoint(new Point(0, box.Bounds.Height), root)!.Value.Y;
+            var convertedTop = converted.TranslatePoint(new Point(0, 0), root)!.Value.Y;
+            Assert.True(convertedTop >= boxBottom - 1,
+                $"ConvertedText top {convertedTop} should be below AmountBox bottom {boxBottom}");
+
             // 360px 英文模式下，模式栏最右侧的目标币种下拉按钮右缘不超出窗口
             var targetButton = window.GetVisualDescendants().OfType<Button>()
                 .Single(button => button.Name == "CompareTargetButton");
             var targetButtonRight = targetButton.TranslatePoint(new Point(targetButton.Bounds.Width, 0), window)!.Value.X;
             Assert.True(targetButtonRight <= window.Bounds.Width + 1,
                 $"CompareTargetButton right edge {targetButtonRight} exceeds window width {window.Bounds.Width}");
-
-            // 列头右缘与行内金额框、折算列右缘对齐
-            var payHeader = window.GetVisualDescendants().OfType<TextBlock>()
-                .Single(block => block.Name == "PayAmountColumnHeader");
-            var convertedHeader = window.GetVisualDescendants().OfType<TextBlock>()
-                .Single(block => block.Name == "ConvertedColumnHeader");
-            var payHeaderRight = payHeader.TranslatePoint(new Point(payHeader.Bounds.Width, 0), window)!.Value.X;
-            var convertedHeaderRight = convertedHeader.TranslatePoint(new Point(convertedHeader.Bounds.Width, 0), window)!.Value.X;
-            var boxRight = box.TranslatePoint(new Point(box.Bounds.Width, 0), window)!.Value.X;
-            var convertedRight = converted.TranslatePoint(new Point(converted.Bounds.Width, 0), window)!.Value.X;
-
-            Assert.Equal(boxRight, payHeaderRight, precision: 1);
-            Assert.Equal(convertedRight, convertedHeaderRight, precision: 1);
 
             // 产生最省行后，最省徽标移至汇率行，不挤压币种名称列
             var usdRow = viewModel.Rows.Single(row => row.Currency.Code == "USD");

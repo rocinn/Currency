@@ -37,6 +37,4 @@ public static class StringKeys
     public const string TargetBadge = "TargetBadge";
     public const string TargetRowHint = "TargetRowHint";
     public const string CheapestBadge = "CheapestBadge";
-    public const string PayAmountColumn = "PayAmountColumn";
-    public const string ConvertedColumn = "ConvertedColumn";
 }

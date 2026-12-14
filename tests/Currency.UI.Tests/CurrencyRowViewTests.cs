@@ -156,8 +156,10 @@ public class CurrencyRowViewTests
             var box = rowView.FindControl<TextBox>("AmountBox")!;
             var symbol = rowView.FindControl<TextBlock>("SymbolText")!;
 
-            // 符号列固定 36px 且右对齐（右边距 2px + 更多按钮列 32px），为不同宽度符号预留统一空间
-            Assert.Equal(root.Bounds.Width, symbol.Bounds.Right + 2 + 32, precision: 1);
+            // 符号在行1 面板内贴右：符号右缘（换算到行根坐标系）= 行右缘 - 6(符号边距) - 32(更多按钮列)
+            var symbolRight = symbol.TranslatePoint(new Point(symbol.Bounds.Width, 0), root)!.Value.X;
+            Assert.True(Math.Abs(root.Bounds.Width - (symbolRight + 6 + 32)) <= 1,
+                $"root={root.Bounds}, symbolRight={symbolRight}");
 
             // 不同货币符号（$、€、HK$）宽度不同，但所有行的金额输入框右缘必须在同一垂直线上
             var rightEdges = window.GetVisualDescendants().OfType<CurrencyRowView>()

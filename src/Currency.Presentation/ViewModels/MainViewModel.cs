@@ -53,7 +53,6 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
                 OnPropertyChanged(nameof(IsZhHansSelected));
                 OnPropertyChanged(nameof(IsEnglishSelected));
                 OnPropertyChanged(nameof(CompareTargetName));
-                OnPropertyChanged(nameof(ConvertedColumnHeader));
             }
         };
         Rows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
@@ -150,8 +149,6 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         ? _l.CurrencyName(info)
         : _compareTarget;
 
-    public string ConvertedColumnHeader => _l.Format(StringKeys.ConvertedColumn, _compareTarget);
-
     [RelayCommand]
     private void SetMode(string? mode) => SetCompareMode(mode == "compare");
 
@@ -182,7 +179,6 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
     {
         OnPropertyChanged(nameof(CompareTargetCode));
         OnPropertyChanged(nameof(CompareTargetName));
-        OnPropertyChanged(nameof(ConvertedColumnHeader));
     }
 
     private void EnsureCompareTargetValid(bool moveToTop)

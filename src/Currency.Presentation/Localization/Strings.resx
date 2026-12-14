@@ -46,6 +46,4 @@
   <data name="TargetBadge" xml:space="preserve"><value>Target</value></data>
   <data name="TargetRowHint" xml:space="preserve"><value>Comparison target</value></data>
   <data name="CheapestBadge" xml:space="preserve"><value>Cheapest</value></data>
-  <data name="PayAmountColumn" xml:space="preserve"><value>Amount</value></data>
-  <data name="ConvertedColumn" xml:space="preserve"><value>≈ {0}</value></data>
 </root>

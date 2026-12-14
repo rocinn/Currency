@@ -87,8 +87,6 @@ public class CurrencyRowViewModelTests
         Assert.Equal("折算为", strings[StringKeys.CompareTargetLabel]);
         Assert.Equal("目标币种", strings[StringKeys.TargetBadge]);
         Assert.Equal("最省", strings[StringKeys.CheapestBadge]);
-        Assert.Equal("支付金额", strings[StringKeys.PayAmountColumn]);
-        Assert.Equal("≈ CNY", strings.Format(StringKeys.ConvertedColumn, "CNY"));
 
         strings.SetLanguage(AppLanguage.English);
         Assert.Equal("Equivalent", strings[StringKeys.ModeBase]);
@@ -96,7 +94,5 @@ public class CurrencyRowViewModelTests
         Assert.Equal("Convert to", strings[StringKeys.CompareTargetLabel]);
         Assert.Equal("Target", strings[StringKeys.TargetBadge]);
         Assert.Equal("Cheapest", strings[StringKeys.CheapestBadge]);
-        Assert.Equal("Amount", strings[StringKeys.PayAmountColumn]);
-        Assert.Equal("≈ CNY", strings.Format(StringKeys.ConvertedColumn, "CNY"));
     }
 }

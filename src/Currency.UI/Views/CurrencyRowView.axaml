@@ -42,7 +42,7 @@
 
     <Grid Name="RowRoot"
           MinHeight="72"
-          ColumnDefinitions="3,60,*,150,0,36,32"
+          ColumnDefinitions="3,60,*,Auto,32"
           Classes.base="{Binding IsBase}"
           Classes.cheapest="{Binding IsCheapest}">
         <!-- 右键菜单。菜单是弹出层，不继承行的 DataContext，由后台代码在打开时设上 -->
@@ -102,49 +102,57 @@
             </StackPanel>
         </StackPanel>
 
-        <TextBox Grid.Column="3"
-                 Name="AmountBox"
-                 Margin="0,0,8,0"
-                 Classes.placeholder="{Binding IsPlaceholder}"
-                 FontSize="18"
-                 TextAlignment="Right"
-                 VerticalAlignment="Center"
-                 Text="{Binding AmountText, Mode=TwoWay}"
-                 IsVisible="{Binding ShowAmountInput}"
-                 GotFocus="OnAmountBoxGotFocus"
-                 LostFocus="OnAmountBoxLostFocus" />
+        <!-- 右侧两行：第一行金额输入与货币符号，第二行折算值（仅比价模式）。
+             折算值不再与输入框同行，长金额有完整的输入框宽度可用。 -->
+        <Grid Grid.Column="3"
+              RowDefinitions="Auto,Auto"
+              RowSpacing="2"
+              VerticalAlignment="Center">
+            <StackPanel Grid.Row="0"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+                <TextBox Name="AmountBox"
+                         Width="170"
+                         Margin="0,0,6,0"
+                         Classes.placeholder="{Binding IsPlaceholder}"
+                         FontSize="18"
+                         TextAlignment="Right"
+                         Text="{Binding AmountText, Mode=TwoWay}"
+                         IsVisible="{Binding ShowAmountInput}"
+                         GotFocus="OnAmountBoxGotFocus"
+                         LostFocus="OnAmountBoxLostFocus" />
+                <!-- 金额右侧的货币符号。和代码相同的（如 UZS）不显示；比价模式折算值已带符号，不再重复。
+                     容器固定 36px 保持各行金额框右缘对齐；超宽符号（HK$）向左溢出完整显示 -->
+                <Grid Width="36" Margin="0,0,6,0">
+                    <TextBlock Name="SymbolText"
+                               HorizontalAlignment="Right"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource SemiColorText2}"
+                               VerticalAlignment="Center"
+                               Text="{Binding SymbolText}"
+                               IsVisible="{Binding ShowSymbol}" />
+                </Grid>
+            </StackPanel>
 
-        <StackPanel Grid.Column="4"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Margin="0,0,6,0"
-                    IsVisible="{Binding IsCompareMode}">
-            <TextBlock Classes="Secondary"
-                       VerticalAlignment="Center"
-                       Margin="0,0,3,0"
-                       Text="→"
-                       IsVisible="{Binding HasConvertedValue}" />
-            <TextBlock Name="ConvertedText"
-                       FontSize="14"
-                       VerticalAlignment="Center"
-                       Text="{Binding ConvertedText}"
-                       Classes.cheapestValue="{Binding IsCheapest}" />
-        </StackPanel>
+            <StackPanel Grid.Row="1"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="3"
+                        IsVisible="{Binding IsCompareMode}">
+                <TextBlock Classes="Secondary"
+                           VerticalAlignment="Center"
+                           Text="→"
+                           IsVisible="{Binding HasConvertedValue}" />
+                <TextBlock Name="ConvertedText"
+                           FontSize="14"
+                           VerticalAlignment="Center"
+                           Text="{Binding ConvertedText}"
+                           Classes.cheapestValue="{Binding IsCheapest}" />
+            </StackPanel>
+        </Grid>
 
-        <!-- 金额右侧的货币符号。和代码相同的（如 UZS）不显示；比价模式折算列已带符号，不再重复 -->
-        <TextBlock Grid.Column="5"
-                   Name="SymbolText"
-                   FontSize="15"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource SemiColorText2}"
-                   HorizontalAlignment="Right"
-                   VerticalAlignment="Center"
-                   Margin="0,0,2,0"
-                   Text="{Binding SymbolText}"
-                   IsVisible="{Binding ShowSymbol}" />
-
-        <u:IconButton Grid.Column="6"
+        <u:IconButton Grid.Column="4"
                       Name="MoreButton"
                       Theme="{StaticResource BorderlessIconButton}"
                       Icon="{StaticResource SemiIconMore}"
