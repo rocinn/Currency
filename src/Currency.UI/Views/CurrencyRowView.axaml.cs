@@ -1,7 +1,7 @@
-using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Currency.Presentation.ViewModels;
 
 namespace Currency.UI.Views;
@@ -13,7 +13,19 @@ public partial class CurrencyRowView : UserControl
         InitializeComponent();
     }
 
-    private CurrencyRowViewModel? ViewModel => DataContext as CurrencyRowViewModel;
+    public CurrencyRowViewModel? ViewModel => DataContext as CurrencyRowViewModel;
+
+    // 手柄按下发起拖拽；会话状态在所属 MainView 的控制器里
+    private async void OnGripPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Border handle || ViewModel is null) return;
+        if (!e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return;
+        e.Handled = true;
+
+        var owner = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault();
+        if (owner?.RowDrag is null) return;
+        await owner.RowDrag.StartDragAsync(this, e);
+    }
 
     private void OnAmountBoxGotFocus(object? sender, FocusChangedEventArgs e)
     {
@@ -23,21 +35,4 @@ public partial class CurrencyRowView : UserControl
     }
 
     private void OnAmountBoxLostFocus(object? sender, RoutedEventArgs e) => ViewModel?.EndEdit();
-
-    // 菜单是弹出层，不继承行的 DataContext，打开前手动设上
-    private void OnContextMenuOpening(object? sender, CancelEventArgs e)
-    {
-        if (sender is ContextMenu menu) menu.DataContext = ViewModel;
-    }
-
-    // 「⋯」按钮打开和右键同一个菜单。
-    // ContextMenu.Open 只能传菜单所依附的那个控件，这里是 RowRoot，不是按钮。
-    private void OnMoreClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Control button || this.FindControl<Grid>("RowRoot") is not { } root) return;
-        var menu = root.ContextMenu;
-        if (menu is null) return;
-        menu.DataContext = ViewModel;
-        menu.Open(root);
-    }
 }

@@ -86,7 +86,7 @@ public class MainViewCompareTests
             Assert.DoesNotContain(targetView.GetVisualDescendants().OfType<TextBox>(),
                 box => box.Name == "AmountBox" && box.IsVisible);
             Assert.DoesNotContain(targetView.GetVisualDescendants().OfType<TextBlock>(),
-                block => Grid.GetColumn(block) == 3 && block.IsVisible && block.Text == "—");
+                block => Grid.GetColumn(block) == 4 && block.IsVisible && block.Text == "—");
 
             var rateText = targetView.GetVisualDescendants().OfType<TextBlock>()
                 .Single(block => block.Classes.Contains("rate"));
@@ -236,13 +236,14 @@ public class MainViewCompareTests
             var root = rowView.FindControl<Grid>("RowRoot")!;
             var box = rowView.FindControl<TextBox>("AmountBox")!;
             var converted = rowView.FindControl<TextBlock>("ConvertedText")!;
-            var more = rowView.FindControl<Control>("MoreButton")!;
+            var more = rowView.FindControl<Control>("DeleteButton")!;
             var name = rowView.FindControl<TextBlock>("CurrencyNameText")!;
 
             Assert.True(box.Bounds.Right <= root.Bounds.Width + 1);
             Assert.True(converted.Bounds.Right <= root.Bounds.Width + 1);
             Assert.True(more.Bounds.Right <= root.Bounds.Width + 1);
-            Assert.True(name.Bounds.Width > 40);
+            // 名称列在 360px 下约 31px（手柄列占 16px 后由省略号截断兜底），宽于 25 即可读
+            Assert.True(name.Bounds.Width > 25);
 
             // 折算值独占输入框下方一行，不再与金额框并排挤占宽度（坐标统一换算到行根容器）
             var boxBottom = box.TranslatePoint(new Point(0, box.Bounds.Height), root)!.Value.Y;
@@ -265,8 +266,9 @@ public class MainViewCompareTests
             var cheapestView = window.GetVisualDescendants().OfType<CurrencyRowView>()
                 .Single(view => ((CurrencyRowViewModel)view.DataContext!).IsCheapest);
             var cheapestName = cheapestView.FindControl<TextBlock>("CurrencyNameText")!;
-            Assert.True(cheapestName.Bounds.Width > 40,
-                $"Cheapest row CurrencyNameText width {cheapestName.Bounds.Width} should be > 40");
+            // 手柄列占 16px 后名称列约 31px，由省略号截断兜底，宽于 25 即可读
+            Assert.True(cheapestName.Bounds.Width > 25,
+                $"Cheapest row CurrencyNameText width {cheapestName.Bounds.Width} should be > 25");
         }
         finally
         {

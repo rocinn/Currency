@@ -20,6 +20,16 @@ public partial class MainView : UserControl
         DataContextChanged += OnDataContextChanged;
     }
 
+    /// <summary>行拖拽会话控制器。拿到 DataContext 后创建一次。</summary>
+    public RowDragController? RowDrag { get; private set; }
+
+    private void TryCreateDragController()
+    {
+        if (_viewModel is null || RowDrag is not null) return;
+        if (this.FindControl<ScrollViewer>("RowsScrollViewer") is not { } scrollViewer) return;
+        RowDrag = new RowDragController(scrollViewer, _viewModel);
+    }
+
     // Toast 管理器需要 TopLevel，所以等视图进入可视化树之后再创建
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -30,6 +40,7 @@ public partial class MainView : UserControl
         }
 
         RegisterShortcuts();
+        TryCreateDragController();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -50,6 +61,7 @@ public partial class MainView : UserControl
 
         _viewModel.AddCurrencyRequested += OnAddCurrencyRequested;
         RegisterShortcuts();
+        TryCreateDragController();
     }
 
     // Avalonia 12 里 KeyBindings 变成只读列表，XAML 不能再声明，只能在代码里加。

@@ -29,6 +29,7 @@ public static class StringKeys
     public const string MoveDown = "MoveDown";
     public const string Remove = "Remove";
     public const string More = "More";
+    public const string DragHandle = "DragHandle";
     public const string RateLine = "RateLine";
     public const string SwitchLanguage = "SwitchLanguage";
     public const string ModeBase = "ModeBase";

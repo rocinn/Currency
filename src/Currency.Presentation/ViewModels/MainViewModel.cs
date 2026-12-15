@@ -523,6 +523,28 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         SaveSoon();
     }
 
+    /// <summary>
+    /// 拖拽落位：insertionIndex 是「放到第 k 个容器之前」的插入点。
+    /// 比价模式钳制 k ≥ 1（目标行钉在第一行）；k 等于原索引或原索引 + 1 时原地放回，不移动、不保存。
+    /// </summary>
+    public void MoveRowTo(CurrencyRowViewModel row, int insertionIndex)
+    {
+        var index = Rows.IndexOf(row);
+        if (index < 0) return;
+        if (IsCompareMode && row.IsCompareTarget) return;
+
+        if (IsCompareMode) insertionIndex = Math.Max(insertionIndex, 1);
+        insertionIndex = Math.Clamp(insertionIndex, 0, Rows.Count);
+
+        var newIndex = insertionIndex > index ? insertionIndex - 1 : insertionIndex;
+        if (newIndex == index) return;
+
+        Rows.Move(index, newIndex);
+        EnsureCompareTargetValid(moveToTop: IsCompareMode);
+        UpdateFlags();
+        SaveSoon();
+    }
+
     public void Remove(CurrencyRowViewModel row)
     {
         var index = Rows.IndexOf(row);

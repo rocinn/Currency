@@ -46,4 +46,5 @@
   <data name="TargetBadge" xml:space="preserve"><value>目标币种</value></data>
   <data name="TargetRowHint" xml:space="preserve"><value>折算目标币种，无需输入</value></data>
   <data name="CheapestBadge" xml:space="preserve"><value>最省</value></data>
+  <data name="DragHandle" xml:space="preserve"><value>拖动调整顺序</value></data>
 </root>

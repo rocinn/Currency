@@ -11,6 +11,7 @@ using Currency.Presentation;
 using Currency.Presentation.Localization;
 using Currency.Presentation.ViewModels;
 using Currency.UI.Views;
+using Ursa.Controls;
 
 namespace Currency.UI.Tests;
 
@@ -34,32 +35,27 @@ public class CurrencyRowViewTests
     }
 
     [AvaloniaFact]
-    public async Task The_Row_Menu_Is_Bound_To_Its_Own_Row()
+    public async Task The_Delete_Button_Is_Bound_To_Its_Own_Row_And_No_Menu_Remains()
     {
         var (viewModel, window) = await CreateAsync();
         try
         {
-            var rowView = window.GetVisualDescendants().OfType<CurrencyRowView>().First();
-            var root = rowView.FindControl<Grid>("RowRoot")!;
-            var menu = root.ContextMenu!;
+            var rowViews = window.GetVisualDescendants().OfType<CurrencyRowView>().ToList();
+            Assert.Equal(viewModel.Rows.Count, rowViews.Count);
 
-            menu.Open(root);
-            Dispatcher.UIThread.RunJobs();
+            foreach (var (rowView, index) in rowViews.Select((view, index) => (view, index)))
+            {
+                var root = rowView.FindControl<Grid>("RowRoot")!;
+                Assert.Null(root.ContextMenu);   // 二级菜单已移除
 
-            // 菜单是弹出层，DataContext 由代码在打开时设上
-            Assert.Same(viewModel.Rows[0], menu.DataContext);
+                var delete = rowView.FindControl<IconButton>("DeleteButton")!;
+                Assert.Same(viewModel.Rows[index].RemoveCommand, delete.Command);
 
-            var items = menu.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(3, items.Count);
-            Assert.Equal("Move up", items[0].Header);
-            Assert.Equal("Move down", items[1].Header);
-            Assert.Equal("Remove", items[2].Header);
-            Assert.Same(viewModel.Rows[0].MoveUpCommand, items[0].Command);
-            Assert.Same(viewModel.Rows[0].RemoveCommand, items[2].Command);
-
-            // 第一行不能上移，菜单项应为灰
-            Assert.False(items[0].Command!.CanExecute(null));
-            Assert.True(items[1].Command!.CanExecute(null));
+                // 删除是破坏性操作，图标固定为红色（跟随主题的危险色）
+                var foreground = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(delete.Foreground);
+                Assert.True(foreground.Color.R > foreground.Color.G && foreground.Color.R > foreground.Color.B,
+                    $"delete icon should be red, got {foreground.Color}");
+            }
         }
         finally
         {
@@ -156,7 +152,7 @@ public class CurrencyRowViewTests
             var box = rowView.FindControl<TextBox>("AmountBox")!;
             var symbol = rowView.FindControl<TextBlock>("SymbolText")!;
 
-            // 符号在行1 面板内贴右：符号右缘（换算到行根坐标系）= 行右缘 - 6(符号边距) - 32(更多按钮列)
+            // 符号在行1 面板内贴右：符号右缘（换算到行根坐标系）= 行右缘 - 6(符号边距) - 32(删除按钮列)
             var symbolRight = symbol.TranslatePoint(new Point(symbol.Bounds.Width, 0), root)!.Value.X;
             Assert.True(Math.Abs(root.Bounds.Width - (symbolRight + 6 + 32)) <= 1,
                 $"root={root.Bounds}, symbolRight={symbolRight}");

@@ -95,4 +95,28 @@ public class CurrencyRowViewModelTests
         Assert.Equal("Target", strings[StringKeys.TargetBadge]);
         Assert.Equal("Cheapest", strings[StringKeys.CheapestBadge]);
     }
+
+    [Fact]
+    public void Drag_Handle_Visibility_Follows_Compare_Target()
+    {
+        var strings = new Localizer(AppLanguage.English);
+        var yuan = new CurrencyRowViewModel(CurrencyCatalog.Find("CNY")!, strings, new NoopHost());
+        Assert.True(yuan.ShowDragHandle);
+
+        yuan.IsCompareTarget = true;
+        Assert.False(yuan.ShowDragHandle);
+
+        yuan.IsCompareTarget = false;
+        Assert.True(yuan.ShowDragHandle);
+    }
+
+    [Fact]
+    public void Drag_Handle_String_Is_Localized()
+    {
+        var strings = new Localizer(AppLanguage.ZhHans);
+        Assert.Equal("拖动调整顺序", strings[StringKeys.DragHandle]);
+
+        strings.SetLanguage(AppLanguage.English);
+        Assert.Equal("Drag to reorder", strings[StringKeys.DragHandle]);
+    }
 }

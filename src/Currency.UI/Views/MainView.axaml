@@ -18,8 +18,8 @@
     <Panel>
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
-            <!-- 工具栏。左边距 7 = 列表行的 3px 色条列 + 币种标签的 4px 左边距，让「添加币种」与下方标签左对齐 -->
-            <Grid Grid.Row="0" Margin="7,12,8,12" ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+            <!-- 工具栏。左边距 23 = 列表行的 3px 色条列 + 16px 拖拽手柄列 + 币种标签的 4px 左边距，让「添加币种」与下方标签左对齐 -->
+            <Grid Grid.Row="0" Margin="23,12,8,12" ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                 <Button Grid.Column="0"
                         Classes="Primary"
                         Theme="{StaticResource SolidButton}"
@@ -65,8 +65,8 @@
                            Text="{Binding StatusText}" />
             </Grid>
 
-            <!-- 模式栏：左侧 Tab 标签切换模式（等值换算 / 折算比价），右侧选择折算目标币种 -->
-            <Grid Grid.Row="1" Margin="7,0,16,8" ColumnDefinitions="Auto,*">
+            <!-- 模式栏：左侧 Tab 标签切换模式（等值换算 / 折算比价），右侧选择折算目标币种。左边距与工具栏一致 -->
+            <Grid Grid.Row="1" Margin="23,0,16,8" ColumnDefinitions="Auto,*">
                 <TabControl Name="ModeTabs"
                             Grid.Column="0"
                             Classes="modeTabs"
@@ -133,7 +133,7 @@
             </StackPanel>
 
             <!-- 币种列表 -->
-            <ScrollViewer Grid.Row="3">
+            <ScrollViewer Grid.Row="3" Name="RowsScrollViewer">
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:CurrencyRowViewModel">

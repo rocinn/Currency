@@ -42,18 +42,10 @@
 
     <Grid Name="RowRoot"
           MinHeight="72"
-          ColumnDefinitions="3,60,*,Auto,32"
+          ColumnDefinitions="3,16,60,*,Auto,32"
           Classes.base="{Binding IsBase}"
           Classes.cheapest="{Binding IsCheapest}">
-        <!-- 右键菜单。菜单是弹出层，不继承行的 DataContext，由后台代码在打开时设上 -->
-        <Grid.ContextMenu>
-            <ContextMenu Opening="OnContextMenuOpening">
-                <!-- 命令在行上，CanExecute 决定菜单项是否置灰 -->
-                <MenuItem Header="{Binding Strings[MoveUp]}" Command="{Binding MoveUpCommand}" />
-                <MenuItem Header="{Binding Strings[MoveDown]}" Command="{Binding MoveDownCommand}" />
-                <MenuItem Header="{Binding Strings[Remove]}" Command="{Binding RemoveCommand}" />
-            </ContextMenu>
-        </Grid.ContextMenu>
+        <!-- 排序入口已并入拖拽手柄，删除入口是右侧图标按钮，不再有二级菜单 -->
 
         <!-- 基准行或最省行左侧的色条 -->
         <Border Grid.Column="0"
@@ -63,14 +55,30 @@
                 Classes.cheapestAccent="{Binding IsCheapest}"
                 IsVisible="{Binding ShowAccent}" />
 
-        <Label Grid.Column="1"
+        <!-- 拖拽手柄。比价模式的目标行不可拖 -->
+        <Border Grid.Column="1"
+                Name="DragHandle"
+                Margin="1,0"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Cursor="Hand"
+                ToolTip.Tip="{Binding Strings[DragHandle]}"
+                IsVisible="{Binding ShowDragHandle}"
+                PointerPressed="OnGripPointerPressed">
+            <PathIcon Width="12" Height="16"
+                      Opacity="0.7"
+                      Foreground="{DynamicResource SemiColorText2}"
+                      Data="M1.5 3a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 3a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM1.5 8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM1.5 13a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 13a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z" />
+        </Border>
+
+        <Label Grid.Column="2"
                Theme="{StaticResource TagLabel}"
                Margin="4,0"
                HorizontalAlignment="Left"
                VerticalAlignment="Center"
                Content="{Binding Currency.Code}" />
 
-        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+        <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="4">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Grid.Column="0"
                            Name="CurrencyNameText"
@@ -104,7 +112,7 @@
 
         <!-- 右侧两行：第一行金额输入与货币符号，第二行折算值（仅比价模式）。
              折算值不再与输入框同行，长金额有完整的输入框宽度可用。 -->
-        <Grid Grid.Column="3"
+        <Grid Grid.Column="4"
               RowDefinitions="Auto,Auto"
               RowSpacing="2"
               VerticalAlignment="Center">
@@ -152,12 +160,31 @@
             </StackPanel>
         </Grid>
 
-        <u:IconButton Grid.Column="4"
-                      Name="MoreButton"
+        <u:IconButton Grid.Column="5"
+                      Name="DeleteButton"
                       Theme="{StaticResource BorderlessIconButton}"
-                      Icon="{StaticResource SemiIconMore}"
+                      Foreground="{DynamicResource SemiColorDanger}"
+                      Icon="{StaticResource SemiIconDelete}"
                       VerticalAlignment="Center"
-                      ToolTip.Tip="{Binding Strings[More]}"
-                      Click="OnMoreClick" />
+                      ToolTip.Tip="{Binding Strings[Remove]}"
+                      Command="{Binding RemoveCommand}" />
+
+        <!-- 拖拽插入指示线：悬停行上半区显示上线，下半区显示下线 -->
+        <Border Grid.ColumnSpan="6"
+                Name="InsertLineTop"
+                Height="2"
+                VerticalAlignment="Top"
+                ZIndex="1"
+                Background="{DynamicResource SemiColorPrimary}"
+                IsHitTestVisible="False"
+                IsVisible="False" />
+        <Border Grid.ColumnSpan="6"
+                Name="InsertLineBottom"
+                Height="2"
+                VerticalAlignment="Bottom"
+                ZIndex="1"
+                Background="{DynamicResource SemiColorPrimary}"
+                IsHitTestVisible="False"
+                IsVisible="False" />
     </Grid>
 </UserControl>
