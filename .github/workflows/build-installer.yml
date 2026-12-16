@@ -1,7 +1,18 @@
 name: Build Windows Installer
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -16,18 +27,24 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Read application version
+      - name: Resolve version from tag
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
         run: |
-          $version = (dotnet msbuild src/Currency.Desktop/Currency.Desktop.csproj -getProperty:Version -nologo | Select-Object -Last 1).Trim()
-          if ([string]::IsNullOrWhiteSpace($version)) {
-            throw "Cannot read application version."
+          $ErrorActionPreference = 'Stop'
+
+          $tag = $env:RELEASE_TAG.Trim()
+          if ($tag -notmatch '^v(\d+\.\d+\.\d+)$') {
+            throw "Release tag must look like v0.1.0 (got '$tag')."
           }
 
+          $version = $Matches[1]
+          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Publish self-contained Windows x64 application
-        run: pwsh -File build/publish-win-x64.ps1
+        run: pwsh -File build/publish-win-x64.ps1 -Version $env:APP_VERSION -SkipZip
 
       - name: Ensure Inno Setup is installed
         shell: pwsh
@@ -161,11 +178,10 @@ jobs:
             }
           }
 
-      - name: Upload installer and ZIP
-        uses: actions/upload-artifact@v4
+      - name: Upload installer to GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Currency-windows-installer
-          path: |
-            artifacts/installer/*.exe
-            artifacts/Currency-win-x64-*.zip
-          if-no-files-found: error
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: artifacts/installer/Currency-win-x64-${{ env.APP_VERSION }}-setup.exe
+          fail_on_unmatched_files: true
+          generate_release_notes: true
