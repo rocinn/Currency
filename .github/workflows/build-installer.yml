@@ -1,0 +1,108 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Read application version
+        shell: pwsh
+        run: |
+          $version = (dotnet msbuild src/Currency.Desktop/Currency.Desktop.csproj -getProperty:Version -nologo | Select-Object -Last 1).Trim()
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw "Cannot read application version."
+          }
+
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Publish self-contained Windows x64 application
+        run: pwsh -File build/publish-win-x64.ps1
+
+      - name: Ensure Inno Setup is installed
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            throw "ISCC.exe was not found after installing Inno Setup."
+          }
+
+      - name: Compile Inno Setup installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $root = (Get-Location).Path
+          $version = $env:APP_VERSION
+          $staging = Join-Path $root "artifacts/Currency-win-x64-$version"
+          $output = Join-Path $root "artifacts/installer"
+          $publishedExe = Join-Path $staging "Currency.exe"
+
+          if (-not (Test-Path -LiteralPath $publishedExe)) {
+            throw "Published application not found: $publishedExe"
+          }
+
+          New-Item -ItemType Directory -Path $output -Force | Out-Null
+
+          $iss = @(
+            '[Setup]'
+            "AppName=Currency"
+            "AppVersion=$version"
+            'DefaultDirName={autopf}\Currency'
+            'DefaultGroupName=Currency'
+            'DisableProgramGroupPage=yes'
+            "OutputDir=$output"
+            "OutputBaseFilename=Currency-win-x64-$version-setup"
+            'Compression=lzma2'
+            'SolidCompression=yes'
+            'WizardStyle=modern'
+            'PrivilegesRequired=lowest'
+            'ArchitecturesAllowed=x64compatible'
+            'ArchitecturesInstallIn64BitMode=x64compatible'
+            'UninstallDisplayIcon={app}\Currency.exe'
+            ''
+            '[Tasks]'
+            'Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked'
+            ''
+            '[Files]'
+            'Source: "' + $staging + '\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs'
+            ''
+            '[Icons]'
+            'Name: "{autoprograms}\Currency"; Filename: "{app}\Currency.exe"'
+            'Name: "{autodesktop}\Currency"; Filename: "{app}\Currency.exe"; Tasks: desktopicon'
+            ''
+            '[Run]'
+            'Filename: "{app}\Currency.exe"; Description: "Launch Currency"; Flags: nowait postinstall skipifsilent'
+          )
+
+          $issPath = Join-Path $env:RUNNER_TEMP "Currency.iss"
+          Set-Content -LiteralPath $issPath -Value $iss -Encoding utf8
+
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' $issPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Upload installer and ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Currency-windows-installer
+          path: |
+            artifacts/installer/*.exe
+            artifacts/Currency-win-x64-*.zip
+          if-no-files-found: error
