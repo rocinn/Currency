@@ -168,7 +168,7 @@
                           Name="DeleteButton"
                           Theme="{StaticResource BorderlessIconButton}"
                           Foreground="{DynamicResource SemiColorDanger}"
-                          Icon="{StaticResource SemiIconDelete}"
+                          Icon="{StaticResource SemiIconDeleteStroked}"
                           VerticalAlignment="Center"
                           ToolTip.Tip="{Binding Strings[Remove]}"
                           Command="{Binding RemoveCommand}" />
