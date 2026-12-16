@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="Currency.UI.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Currency.Presentation\Currency.Presentation.csproj" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Semi.Avalonia" />

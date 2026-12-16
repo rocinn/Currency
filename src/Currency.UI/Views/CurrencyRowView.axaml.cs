@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Currency.Presentation.ViewModels;
 
@@ -15,16 +16,38 @@ public partial class CurrencyRowView : UserControl
 
     public CurrencyRowViewModel? ViewModel => DataContext as CurrencyRowViewModel;
 
-    // 手柄按下发起拖拽；会话状态在所属 MainView 的控制器里
-    private async void OnGripPointerPressed(object? sender, PointerPressedEventArgs e)
+    /// <summary>切换拖拽浮起外观：置顶、不透明背景（继承基准/最省底色，否则取窗口底色）与柔和投影。</summary>
+    public void SetElevated(bool elevated)
+    {
+        if (elevated)
+        {
+            var fallbackBackground = TopLevel.GetTopLevel(this)?.Background;
+            if (fallbackBackground is null || fallbackBackground == Brushes.Transparent)
+            {
+                fallbackBackground = Brushes.White;
+            }
+
+            CardBorder.Background = RowRoot.Background ?? fallbackBackground;
+            CardBorder.BoxShadow = BoxShadows.Parse("0 8 20 0 #2E000000");
+            ZIndex = 10;
+        }
+        else
+        {
+            CardBorder.Background = Brushes.Transparent;
+            CardBorder.BoxShadow = BoxShadows.Parse("0 0 0 0 #00000000");
+            ZIndex = 0;
+        }
+    }
+
+    // 手柄按下记录拖拽起点；会话状态在所属 MainView 的控制器里
+    private void OnGripPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (sender is not Border handle || ViewModel is null) return;
         if (!e.GetCurrentPoint(handle).Properties.IsLeftButtonPressed) return;
         e.Handled = true;
 
         var owner = this.GetVisualAncestors().OfType<MainView>().FirstOrDefault();
-        if (owner?.RowDrag is null) return;
-        await owner.RowDrag.StartDragAsync(this, e);
+        owner?.RowDrag?.BeginPress(this, e);
     }
 
     private void OnAmountBoxGotFocus(object? sender, FocusChangedEventArgs e)

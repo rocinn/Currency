@@ -1,6 +1,11 @@
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Currency.Presentation.ViewModels;
@@ -8,186 +13,376 @@ using Currency.Presentation.ViewModels;
 namespace Currency.UI.Views;
 
 /// <summary>
-/// 币种行拖拽排序的会话状态与事件接线。
-/// DragOver / Drop 挂在列表 ScrollViewer 上统一处理（行内事件会沿路由冒泡上来，e.Source 是命中元素），
-/// 源行由手柄的 PointerPressed 经 <see cref="StartDragAsync"/> 发起。
+/// 币种行指针拖拽排序：手柄按下超过阈值后捕获指针，被拖行 1:1 跟手浮起，
+/// 其余行带缓动平移让位；松手缓动落位后提交 MoveRowTo，Esc 或捕获丢失则取消。
 /// </summary>
 public sealed class RowDragController
 {
-    /// <summary>拖拽数据格式：进程内传递被拖行的币种代码。Avalonia 12 里 DataObject 已废弃，用 DataTransfer。</summary>
-    public static readonly DataFormat<string> RowFormat = DataFormat.CreateInProcessFormat<string>("currency-row-code");
-
-    private const double EdgeZone = 32;        // 距视口边缘多近开始自动滚动
-    private const double AutoScrollStep = 12;  // 每个 tick 滚动的像素
+    private const double DragThreshold = 4;
+    private const double EdgeZone = 32;
+    private const double MaxScrollStep = 8;
 
     private readonly ScrollViewer _scrollViewer;
     private readonly MainViewModel _viewModel;
     private readonly DispatcherTimer _autoScroll;
-    private CurrencyRowView? _highlighted;
+
+    private Panel? _panel;
+    private CurrencyRowView? _pendingRow;
+    private Point _pressPoint;
+
+    private CurrencyRowView? _draggedRow;
+    private double[] _centersY = [];
+    private double[] _otherCentersY = [];
+    private double _rowHeight;
+    private int _oldIndex;
+    private int _minSlot;
+    private int _maxSlot;
+    private int _slot;
     private Point _pointerInViewport;
+    private Point _lastPanelPoint;
+    private bool _committing;
+    private bool _detached;
+    private IPointer? _capturedPointer;
+    private TopLevel? _keyHandlerTarget;
+
+    /// <summary>松手/取消动画时长；界面测试置为 0 以同步完成。</summary>
+    internal TimeSpan SettleDuration { get; set; } = TimeSpan.FromMilliseconds(180);
+
+    /// <summary>其余行让位过渡时长；界面测试置为 0 以同步完成。</summary>
+    internal TimeSpan ShiftDuration { get; set; } = TimeSpan.FromMilliseconds(180);
+
+    public bool IsDragging => _draggedRow is not null;
 
     public RowDragController(ScrollViewer scrollViewer, MainViewModel viewModel)
     {
         _scrollViewer = scrollViewer;
         _viewModel = viewModel;
         _autoScroll = new DispatcherTimer(
-            TimeSpan.FromMilliseconds(50), DispatcherPriority.Input, (_, _) => AutoScrollTick());
+            TimeSpan.FromMilliseconds(16), DispatcherPriority.Input, (_, _) => AutoScrollTick());
 
-        DragDrop.SetAllowDrop(_scrollViewer, true);
-        DragDrop.AddDragOverHandler(_scrollViewer, OnDragOver);
-        DragDrop.AddDragLeaveHandler(_scrollViewer, OnDragLeave);
-        DragDrop.AddDropHandler(_scrollViewer, OnDrop);
+        _scrollViewer.AddHandler(InputElement.PointerMovedEvent, OnPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
+        _scrollViewer.AddHandler(InputElement.PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
+        _scrollViewer.PointerCaptureLost += OnPointerCaptureLost;
     }
 
-    /// <summary>换绑列表时解绑事件，防止旧控制器继续响应。</summary>
+    /// <summary>换绑或销毁时解绑事件并同步清理会话。</summary>
     public void Detach()
     {
-        _autoScroll.Stop();
-        DragDrop.RemoveDragOverHandler(_scrollViewer, OnDragOver);
-        DragDrop.RemoveDragLeaveHandler(_scrollViewer, OnDragLeave);
-        DragDrop.RemoveDropHandler(_scrollViewer, OnDrop);
+        _detached = true;
+        _scrollViewer.RemoveHandler(InputElement.PointerMovedEvent, OnPointerMoved);
+        _scrollViewer.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
+        _scrollViewer.PointerCaptureLost -= OnPointerCaptureLost;
+        CleanupSession();
     }
 
-    /// <summary>手柄按下后调用：发起平台拖拽，结束（松手或取消）后清理会话。</summary>
-    public async Task StartDragAsync(CurrencyRowView rowView, PointerPressedEventArgs e)
+    /// <summary>手柄左键按下：仅记录起点，待指针位移超过阈值再进入拖拽。</summary>
+    public void BeginPress(CurrencyRowView rowView, PointerPressedEventArgs e)
     {
+        if (_detached || _committing || _draggedRow is not null || _pendingRow is not null) return;
         var row = rowView.ViewModel;
         if (row is null || (_viewModel.IsCompareMode && row.IsCompareTarget)) return;
+        if (rowView.GetVisualAncestors().OfType<Panel>().FirstOrDefault() is not { } panel) return;
 
-        var transfer = new DataTransfer();
-        transfer.Add(DataTransferItem.Create(RowFormat, row.Currency.Code));
-        rowView.Opacity = 0.5;   // 拖拽期间弱化源行
+        _panel = panel;
+        _pendingRow = rowView;
+        _pressPoint = e.GetPosition(panel);
+        _capturedPointer = e.Pointer;
+        e.Pointer.Capture(_scrollViewer);
+    }
+
+    private void OnPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_committing) return;
+
+        var point = e.GetPosition(_panel ?? (Control)_scrollViewer);
+        if (_draggedRow is null)
+        {
+            if (_pendingRow is null) return;
+            if (!e.GetCurrentPoint(_scrollViewer).Properties.IsLeftButtonPressed)
+            {
+                // 左键已松开（如释放事件未送达）：清理待拖拽状态，杜绝无按键幽灵拖拽
+                _pendingRow = null;
+                _panel = null;
+                ReleaseCapture();
+                return;
+            }
+
+            var delta = point - _pressPoint;
+            if (Math.Abs(delta.X) < DragThreshold && Math.Abs(delta.Y) < DragThreshold) return;
+            BeginDrag(e.Pointer);
+            if (_draggedRow is null) return;
+            point = e.GetPosition(_panel);
+        }
+
+        _pointerInViewport = e.GetPosition(_scrollViewer);
+        UpdateDragVisuals(point);
+        e.Handled = true;
+    }
+
+    private void BeginDrag(IPointer pointer)
+    {
+        if (_pendingRow is not { } row || _panel is not { } panel) return;
+        var views = GetRowViews();
+        var index = views.IndexOf(row);
+        if (index < 0 || _viewModel.Rows.Count != views.Count)
+        {
+            _pendingRow = null;
+            _panel = null;
+            ReleaseCapture();
+            return;
+        }
+
+        _draggedRow = row;
+        _pendingRow = null;
+        _oldIndex = index;
+        _slot = index;
+        _minSlot = _viewModel.IsCompareMode ? 1 : 0;
+        _maxSlot = views.Count - 1;
+        _rowHeight = row.Bounds.Height;
+        _centersY = views.Select(v => v.TranslatePoint(v.Bounds.Center, panel)!.Value.Y).ToArray();
+        _otherCentersY = _centersY.Where((_, i) => i != index).ToArray();
+
+        foreach (var view in views)
+        {
+            var transform = new TranslateTransform();
+            if (!ReferenceEquals(view, row))
+            {
+                transform.Transitions = new Transitions
+                {
+                    new DoubleTransition
+                    {
+                        Property = TranslateTransform.YProperty,
+                        Duration = ShiftDuration,
+                        Easing = new CubicEaseOut()
+                    }
+                };
+            }
+            view.RenderTransform = transform;
+        }
+        row.SetElevated(true);
+        _capturedPointer = pointer;
+        pointer.Capture(_scrollViewer);
+
+        if (TopLevel.GetTopLevel(_scrollViewer) is { } topLevel)
+        {
+            topLevel.AddHandler(InputElement.KeyDownEvent, OnTopLevelKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
+            _keyHandlerTarget = topLevel;
+        }
+        _autoScroll.Start();
+    }
+
+    private void UpdateDragVisuals(Point pointerInPanel)
+    {
+        if (_draggedRow is null || _panel is null) return;
+        _lastPanelPoint = pointerInPanel;
+
+        var rawDelta = pointerInPanel - _pressPoint;
+        var rawCenterY = _centersY[_oldIndex] + rawDelta.Y;
+        var dampedCenterY = RowDragMath.ApplyRubberBand(rawCenterY, _centersY[_minSlot], _centersY[_maxSlot]);
+        _slot = RowDragMath.GetSlot(dampedCenterY, _otherCentersY, _minSlot, _maxSlot);
+
+        var views = GetRowViews();
+        for (var i = 0; i < views.Count; i++)
+        {
+            if (ReferenceEquals(views[i], _draggedRow)) continue;
+            if (views[i].RenderTransform is TranslateTransform siblingTransform)
+            {
+                siblingTransform.Y = RowDragMath.GetSiblingShift(i, _oldIndex, _slot, _rowHeight);
+            }
+        }
+
+        if (_draggedRow.RenderTransform is TranslateTransform draggedTransform)
+        {
+            draggedTransform.X = rawDelta.X;
+            draggedTransform.Y = dampedCenterY - _centersY[_oldIndex];
+        }
+    }
+
+    private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_pendingRow is not null)
+        {
+            if (e.GetCurrentPoint(_scrollViewer).Properties.IsLeftButtonPressed) return;
+            _pendingRow = null;
+            _panel = null;
+            ReleaseCapture();
+            return;
+        }
+        if (_draggedRow is null || _committing) return;
+        if (e.GetCurrentPoint(_scrollViewer).Properties.IsLeftButtonPressed) return;
+
+        var targetSlot = _slot;   // 固化目标槽位，落位动画与提交均使用该值
+        _committing = true;       // 先置位，避免 Capture(null) 同步触发的 PointerCaptureLost 走取消分支
+        _autoScroll.Stop();
+        ReleaseCapture();
+        _ = FinishDropAsync(targetSlot);
+    }
+
+    private async Task FinishDropAsync(int targetSlot)
+    {
+        var dragged = _draggedRow!;
+        var targetY = RowDragMath.GetDraggedRestingOffset(_oldIndex, targetSlot, _rowHeight);
         try
         {
-            await DragDrop.DoDragDropAsync(e, transfer, DragDropEffects.Move);
+            if (SettleDuration > TimeSpan.Zero)
+            {
+                await AnimateDraggedToAsync(dragged, targetY, SettleDuration);
+            }
+
+            if (dragged.ViewModel is { } row && _viewModel.Rows.Count == _centersY.Length)
+            {
+                _viewModel.MoveRowTo(row, RowDragMath.ToInsertionIndex(_oldIndex, targetSlot));
+            }
         }
         finally
         {
-            rowView.Opacity = 1;
-            HideLine();
-            _autoScroll.Stop();
+            CleanupSession();
+            _committing = false;
         }
     }
 
-    private void OnDragOver(object? sender, DragEventArgs e)
+    private void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
-        if (FindDraggedRow(e) is not { } draggedRow)
+        _capturedPointer = null;
+        if (_committing) return;
+        if (_draggedRow is not null)
         {
-            e.DragEffects = DragDropEffects.None;
-            HideLine();
-            return;
+            _ = CancelDragAsync();
         }
-
-        // 记录指针位置供自动滚动定时器用；行到行之间会重复触发，Start 即续期
-        _pointerInViewport = e.GetPosition(_scrollViewer);
-        _autoScroll.Start();
-
-        var insertionIndex = ComputeInsertionIndex(e, out var targetView);
-        var invalid = _viewModel.IsCompareMode && insertionIndex < 1;   // 想放到目标行上方
-        var noOp = RowDragMath.ToMoveIndex(_viewModel.Rows.IndexOf(draggedRow), insertionIndex) is null;
-        e.DragEffects = invalid ? DragDropEffects.None : DragDropEffects.Move;
-
-        if (invalid || noOp)
+        else if (_pendingRow is not null)
         {
-            HideLine();
-            return;
-        }
-
-        ShowLine(targetView, insertionIndex);
-    }
-
-    private void OnDragLeave(object? sender, DragEventArgs e)
-    {
-        HideLine();
-        // 行到行之间移动也会冒泡出 DragLeave；指针真出了列表范围才停自动滚动
-        var position = e.GetPosition(_scrollViewer);
-        if (position.X < 0 || position.Y < 0
-            || position.X > _scrollViewer.Viewport.Width || position.Y > _scrollViewer.Viewport.Height)
-        {
-            _autoScroll.Stop();
+            // 阈值前捕获被外部抢占或释放：清理待拖拽状态，不误走拖拽取消
+            _pendingRow = null;
+            _panel = null;
         }
     }
 
-    private void OnDrop(object? sender, DragEventArgs e)
+    private void ReleaseCapture()
     {
+        if (ReferenceEquals(_capturedPointer?.Captured, _scrollViewer))
+        {
+            _capturedPointer.Capture(null);
+        }
+        _capturedPointer = null;
+    }
+
+    private void OnTopLevelKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || _draggedRow is null || _committing) return;
         e.Handled = true;
-        HideLine();
-        _autoScroll.Stop();
-        if (FindDraggedRow(e) is not { } draggedRow) return;
-        _viewModel.MoveRowTo(draggedRow, ComputeInsertionIndex(e, out _));
+        _ = CancelDragAsync();
     }
 
-    private CurrencyRowViewModel? FindDraggedRow(DragEventArgs e)
+    private async Task CancelDragAsync()
     {
-        var code = e.DataTransfer.TryGetValue(RowFormat);
-        return code is null ? null : _viewModel.Rows.FirstOrDefault(row => row.Currency.Code == code);
-    }
+        if (_committing) return;
 
-    /// <summary>插入点：目标行上半区 = 该行之前，下半区 = 之后；指针不在任何行上 = 追加到末尾。</summary>
-    private int ComputeInsertionIndex(DragEventArgs e, out CurrencyRowView? targetView)
-    {
-        targetView = (e.Source as Visual)?.GetVisualAncestors().OfType<CurrencyRowView>().FirstOrDefault();
-        if (targetView?.ViewModel is not { } target) return _viewModel.Rows.Count;
-
-        return RowDragMath.GetInsertionIndex(
-            _viewModel.Rows.IndexOf(target), e.GetPosition(targetView).Y, targetView.Bounds.Height);
-    }
-
-    private void ShowLine(CurrencyRowView? targetView, int insertionIndex)
-    {
-        // 追加到末尾时指针不在行上，高亮最后一行的下缘
-        if (targetView is null)
+        if (_draggedRow is not { } dragged)
         {
-            var lastRow = _scrollViewer.GetVisualDescendants().OfType<CurrencyRowView>().LastOrDefault();
-            if (lastRow is null) return;
-            ShowLineOn(lastRow, above: false);
+            _pendingRow = null;
+            _panel = null;
+            ReleaseCapture();
             return;
         }
 
-        var targetIndex = targetView.ViewModel is { } target ? _viewModel.Rows.IndexOf(target) : -1;
-        ShowLineOn(targetView, above: insertionIndex == targetIndex);
-    }
+        _committing = true;
+        _autoScroll.Stop();
+        ReleaseCapture();
 
-    private void ShowLineOn(CurrencyRowView rowView, bool above)
-    {
-        if (_highlighted is { } previous && !ReferenceEquals(previous, rowView))
+        foreach (var view in GetRowViews())
         {
-            SetLine(previous, above: null);
+            if (!ReferenceEquals(view, dragged) && view.RenderTransform is TranslateTransform siblingTransform)
+            {
+                siblingTransform.Y = 0;
+            }
         }
-        _highlighted = rowView;
-        SetLine(rowView, above);
+
+        try
+        {
+            if (SettleDuration > TimeSpan.Zero)
+            {
+                await AnimateDraggedToAsync(dragged, 0, SettleDuration);
+            }
+        }
+        finally
+        {
+            CleanupSession();
+            _committing = false;
+        }
     }
 
-    private void SetLine(CurrencyRowView rowView, bool? above)
+    private async Task AnimateDraggedToAsync(CurrencyRowView dragged, double targetY, TimeSpan duration)
     {
-        rowView.FindControl<Border>("InsertLineTop")!.IsVisible = above == true;
-        rowView.FindControl<Border>("InsertLineBottom")!.IsVisible = above == false;
-    }
-
-    private void HideLine()
-    {
-        if (_highlighted is not { } previous) return;
-        SetLine(previous, above: null);
-        _highlighted = null;
+        if (dragged.RenderTransform is not TranslateTransform transform) return;
+        var animation = new Animation
+        {
+            Duration = duration,
+            Easing = new CubicEaseOut(),
+            FillMode = FillMode.Forward,
+            Children =
+            {
+                new KeyFrame
+                {
+                    Cue = new Cue(0),
+                    Setters =
+                    {
+                        new Setter(TranslateTransform.XProperty, transform.X),
+                        new Setter(TranslateTransform.YProperty, transform.Y),
+                    }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1),
+                    Setters =
+                    {
+                        new Setter(TranslateTransform.XProperty, 0.0),
+                        new Setter(TranslateTransform.YProperty, targetY),
+                    }
+                }
+            }
+        };
+        await animation.RunAsync(dragged);
     }
 
     private void AutoScrollTick()
     {
+        if (_draggedRow is null || _panel is null) return;
         var viewportHeight = _scrollViewer.Viewport.Height;
-        var offset = _scrollViewer.Offset;
-        if (_pointerInViewport.Y < EdgeZone)
+        var maxOffset = Math.Max(0, _scrollViewer.Extent.Height - viewportHeight);
+        var currentY = _scrollViewer.Offset.Y;
+        var delta = RowDragMath.GetAutoScrollDelta(_pointerInViewport.Y, viewportHeight, EdgeZone, MaxScrollStep);
+        if (Math.Abs(delta) < 0.01) return;
+
+        var newY = Math.Clamp(currentY + delta, 0, maxOffset);
+        if (Math.Abs(newY - currentY) < 0.01) return;
+        _scrollViewer.Offset = new Vector(_scrollViewer.Offset.X, newY);
+        // 内容滚动后，同一视口指针在 Panel 坐标系中同步平移，保持跟手并刷新槽位
+        UpdateDragVisuals(_lastPanelPoint + new Point(0, newY - currentY));
+    }
+
+    private List<CurrencyRowView> GetRowViews() =>
+        _scrollViewer.GetVisualDescendants().OfType<CurrencyRowView>().ToList();
+
+    private void CleanupSession()
+    {
+        _autoScroll.Stop();
+        ReleaseCapture();
+        if (_keyHandlerTarget is { } keyHandlerTarget)
         {
-            offset = new Vector(offset.X, Math.Max(0, offset.Y - AutoScrollStep));
+            keyHandlerTarget.RemoveHandler(InputElement.KeyDownEvent, OnTopLevelKeyDown);
+            _keyHandlerTarget = null;
         }
-        else if (_pointerInViewport.Y > viewportHeight - EdgeZone)
+
+        foreach (var view in GetRowViews())
         {
-            var maxOffset = _scrollViewer.Extent.Height - viewportHeight;
-            offset = new Vector(offset.X, Math.Min(maxOffset, offset.Y + AutoScrollStep));
+            view.RenderTransform = null;
+            view.SetElevated(false);
         }
-        else
-        {
-            return;
-        }
-        _scrollViewer.Offset = offset;
+        _draggedRow?.SetElevated(false);
+        _pendingRow = null;
+        _draggedRow = null;
+        _panel = null;
+        _centersY = [];
+        _otherCentersY = [];
     }
 }

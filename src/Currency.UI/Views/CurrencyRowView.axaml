@@ -40,151 +40,138 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid Name="RowRoot"
-          MinHeight="72"
-          ColumnDefinitions="3,16,60,*,Auto,32"
-          Classes.base="{Binding IsBase}"
-          Classes.cheapest="{Binding IsCheapest}">
-        <!-- 排序入口已并入拖拽手柄，删除入口是右侧图标按钮，不再有二级菜单 -->
+    <Border Name="CardBorder"
+            Background="Transparent"
+            BoxShadow="0 0 0 0 #00000000">
+        <Grid Name="RowRoot"
+              MinHeight="72"
+              ColumnDefinitions="3,16,60,*,Auto,32"
+              Classes.base="{Binding IsBase}"
+              Classes.cheapest="{Binding IsCheapest}">
+            <!-- 排序入口已并入拖拽手柄，删除入口是右侧图标按钮，不再有二级菜单 -->
 
-        <!-- 基准行或最省行左侧的色条 -->
-        <Border Grid.Column="0"
-                Margin="0,12"
-                CornerRadius="2"
-                Classes.accent="{Binding IsBase}"
-                Classes.cheapestAccent="{Binding IsCheapest}"
-                IsVisible="{Binding ShowAccent}" />
+            <!-- 基准行或最省行左侧的色条 -->
+            <Border Grid.Column="0"
+                    Margin="0,12"
+                    CornerRadius="2"
+                    Classes.accent="{Binding IsBase}"
+                    Classes.cheapestAccent="{Binding IsCheapest}"
+                    IsVisible="{Binding ShowAccent}" />
 
-        <!-- 拖拽手柄。比价模式的目标行不可拖 -->
-        <Border Grid.Column="1"
-                Name="DragHandle"
-                Margin="1,0"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Cursor="Hand"
-                ToolTip.Tip="{Binding Strings[DragHandle]}"
-                IsVisible="{Binding ShowDragHandle}"
-                PointerPressed="OnGripPointerPressed">
-            <PathIcon Width="12" Height="16"
-                      Opacity="0.7"
-                      Foreground="{DynamicResource SemiColorText2}"
-                      Data="M1.5 3a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 3a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM1.5 8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM1.5 13a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 13a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z" />
-        </Border>
+            <!-- 拖拽手柄。比价模式的目标行不可拖 -->
+            <Border Grid.Column="1"
+                    Name="DragHandle"
+                    Background="Transparent"
+                    Margin="1,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Cursor="Hand"
+                    ToolTip.Tip="{Binding Strings[DragHandle]}"
+                    IsVisible="{Binding ShowDragHandle}"
+                    PointerPressed="OnGripPointerPressed">
+                <PathIcon Width="12" Height="16"
+                          Opacity="0.7"
+                          Foreground="{DynamicResource SemiColorText2}"
+                          Data="M1.5 3a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 3a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM1.5 8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM1.5 13a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0ZM7.5 13a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z" />
+            </Border>
 
-        <Label Grid.Column="2"
-               Theme="{StaticResource TagLabel}"
-               Margin="4,0"
-               HorizontalAlignment="Left"
-               VerticalAlignment="Center"
-               Content="{Binding Currency.Code}" />
+            <Label Grid.Column="2"
+                   Theme="{StaticResource TagLabel}"
+                   Margin="4,0"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Center"
+                   Content="{Binding Currency.Code}" />
 
-        <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="4">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0"
-                           Name="CurrencyNameText"
-                           FontWeight="SemiBold"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           Text="{Binding DisplayName}" />
-                <StackPanel Grid.Column="1"
-                            Orientation="Horizontal"
-                            Spacing="6"
-                            VerticalAlignment="Center">
+            <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Name="CurrencyNameText"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Text="{Binding DisplayName}" />
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                VerticalAlignment="Center">
+                        <Label Theme="{StaticResource TagLabel}"
+                               FontSize="11"
+                               Content="{Binding Strings[TargetBadge]}"
+                               IsVisible="{Binding IsCompareTarget}" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="Secondary rate" Text="{Binding RateText}" />
                     <Label Theme="{StaticResource TagLabel}"
+                           Classes="cheapestValue"
                            FontSize="11"
-                           Content="{Binding Strings[TargetBadge]}"
-                           IsVisible="{Binding IsCompareTarget}" />
+                           Content="{Binding Strings[CheapestBadge]}"
+                           IsVisible="{Binding IsCheapest}" />
+                    <Label Theme="{StaticResource TagLabel}"
+                           Classes="norate"
+                           Content="{Binding Strings[NoRate]}"
+                           IsVisible="{Binding HasNoRate}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 右侧两行：第一行金额输入与货币符号，第二行折算值（仅比价模式）。
+                 折算值不再与输入框同行，长金额有完整的输入框宽度可用。 -->
+            <Grid Grid.Column="4"
+                  RowDefinitions="Auto,Auto"
+                  RowSpacing="2"
+                  VerticalAlignment="Center">
+                <StackPanel Grid.Row="0"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right">
+                    <TextBox Name="AmountBox"
+                             Width="170"
+                             Margin="0,0,6,0"
+                             Classes.placeholder="{Binding IsPlaceholder}"
+                             FontSize="18"
+                             TextAlignment="Right"
+                             Text="{Binding AmountText, Mode=TwoWay}"
+                             IsVisible="{Binding ShowAmountInput}"
+                             GotFocus="OnAmountBoxGotFocus"
+                             LostFocus="OnAmountBoxLostFocus" />
+                    <!-- 金额右侧的货币符号。和代码相同的（如 UZS）不显示；比价模式折算值已带符号，不再重复。
+                         容器固定 36px 保持各行金额框右缘对齐；超宽符号（HK$）向左溢出完整显示 -->
+                    <Grid Width="36" Margin="0,0,6,0">
+                        <TextBlock Name="SymbolText"
+                                   HorizontalAlignment="Right"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SemiColorText2}"
+                                   VerticalAlignment="Center"
+                                   Text="{Binding SymbolText}"
+                                   IsVisible="{Binding ShowSymbol}" />
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Spacing="3"
+                            IsVisible="{Binding IsCompareMode}">
+                    <TextBlock Classes="Secondary"
+                               VerticalAlignment="Center"
+                               Text="→"
+                               IsVisible="{Binding HasConvertedValue}" />
+                    <TextBlock Name="ConvertedText"
+                               FontSize="14"
+                               VerticalAlignment="Center"
+                               Text="{Binding ConvertedText}"
+                               Classes.cheapestValue="{Binding IsCheapest}" />
                 </StackPanel>
             </Grid>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Classes="Secondary rate" Text="{Binding RateText}" />
-                <Label Theme="{StaticResource TagLabel}"
-                       Classes="cheapestValue"
-                       FontSize="11"
-                       Content="{Binding Strings[CheapestBadge]}"
-                       IsVisible="{Binding IsCheapest}" />
-                <Label Theme="{StaticResource TagLabel}"
-                       Classes="norate"
-                       Content="{Binding Strings[NoRate]}"
-                       IsVisible="{Binding HasNoRate}" />
-            </StackPanel>
-        </StackPanel>
 
-        <!-- 右侧两行：第一行金额输入与货币符号，第二行折算值（仅比价模式）。
-             折算值不再与输入框同行，长金额有完整的输入框宽度可用。 -->
-        <Grid Grid.Column="4"
-              RowDefinitions="Auto,Auto"
-              RowSpacing="2"
-              VerticalAlignment="Center">
-            <StackPanel Grid.Row="0"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Right">
-                <TextBox Name="AmountBox"
-                         Width="170"
-                         Margin="0,0,6,0"
-                         Classes.placeholder="{Binding IsPlaceholder}"
-                         FontSize="18"
-                         TextAlignment="Right"
-                         Text="{Binding AmountText, Mode=TwoWay}"
-                         IsVisible="{Binding ShowAmountInput}"
-                         GotFocus="OnAmountBoxGotFocus"
-                         LostFocus="OnAmountBoxLostFocus" />
-                <!-- 金额右侧的货币符号。和代码相同的（如 UZS）不显示；比价模式折算值已带符号，不再重复。
-                     容器固定 36px 保持各行金额框右缘对齐；超宽符号（HK$）向左溢出完整显示 -->
-                <Grid Width="36" Margin="0,0,6,0">
-                    <TextBlock Name="SymbolText"
-                               HorizontalAlignment="Right"
-                               FontSize="15"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource SemiColorText2}"
-                               VerticalAlignment="Center"
-                               Text="{Binding SymbolText}"
-                               IsVisible="{Binding ShowSymbol}" />
-                </Grid>
-            </StackPanel>
-
-            <StackPanel Grid.Row="1"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        Spacing="3"
-                        IsVisible="{Binding IsCompareMode}">
-                <TextBlock Classes="Secondary"
-                           VerticalAlignment="Center"
-                           Text="→"
-                           IsVisible="{Binding HasConvertedValue}" />
-                <TextBlock Name="ConvertedText"
-                           FontSize="14"
-                           VerticalAlignment="Center"
-                           Text="{Binding ConvertedText}"
-                           Classes.cheapestValue="{Binding IsCheapest}" />
-            </StackPanel>
+            <u:IconButton Grid.Column="5"
+                          Name="DeleteButton"
+                          Theme="{StaticResource BorderlessIconButton}"
+                          Foreground="{DynamicResource SemiColorDanger}"
+                          Icon="{StaticResource SemiIconDelete}"
+                          VerticalAlignment="Center"
+                          ToolTip.Tip="{Binding Strings[Remove]}"
+                          Command="{Binding RemoveCommand}" />
         </Grid>
-
-        <u:IconButton Grid.Column="5"
-                      Name="DeleteButton"
-                      Theme="{StaticResource BorderlessIconButton}"
-                      Foreground="{DynamicResource SemiColorDanger}"
-                      Icon="{StaticResource SemiIconDelete}"
-                      VerticalAlignment="Center"
-                      ToolTip.Tip="{Binding Strings[Remove]}"
-                      Command="{Binding RemoveCommand}" />
-
-        <!-- 拖拽插入指示线：悬停行上半区显示上线，下半区显示下线 -->
-        <Border Grid.ColumnSpan="6"
-                Name="InsertLineTop"
-                Height="2"
-                VerticalAlignment="Top"
-                ZIndex="1"
-                Background="{DynamicResource SemiColorPrimary}"
-                IsHitTestVisible="False"
-                IsVisible="False" />
-        <Border Grid.ColumnSpan="6"
-                Name="InsertLineBottom"
-                Height="2"
-                VerticalAlignment="Bottom"
-                ZIndex="1"
-                Background="{DynamicResource SemiColorPrimary}"
-                IsHitTestVisible="False"
-                IsVisible="False" />
-    </Grid>
+    </Border>
 </UserControl>

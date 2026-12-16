@@ -46,6 +46,7 @@ public partial class MainView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        RowDrag?.Detach();
         if (TopLevel.GetTopLevel(this) is { } topLevel)
         {
             foreach (var binding in _shortcuts) topLevel.KeyBindings.Remove(binding);
