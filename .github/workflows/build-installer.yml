@@ -46,17 +46,32 @@ jobs:
       - name: Publish self-contained Windows x64 application
         run: pwsh -File build/publish-win-x64.ps1 -Version $env:APP_VERSION -SkipZip
 
-      - name: Ensure Inno Setup is installed
+      - name: Install pinned Inno Setup and Chinese translation
         shell: pwsh
         run: |
-          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          $ErrorActionPreference = 'Stop'
 
-          if (-not (Test-Path -LiteralPath $iscc)) {
-            choco install innosetup -y --no-progress
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          $chineseIsl = 'C:\Program Files (x86)\Inno Setup 6\Languages\ChineseSimplified.isl'
+
+          choco install innosetup --version 6.7.1 -y --no-progress --force
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup installation failed with exit code $LASTEXITCODE."
           }
 
           if (-not (Test-Path -LiteralPath $iscc)) {
             throw "ISCC.exe was not found after installing Inno Setup."
+          }
+
+          # Inno Setup 主安装包不附带简体中文翻译，使用与编译器一致的固定版本并校验哈希。
+          $translationUri = 'https://raw.githubusercontent.com/jrsoftware/issrc/is-6_7_1/Files/Languages/Unofficial/ChineseSimplified.isl'
+          $expectedHash = '7D544B9BB1D142CFA11F2E5D3CC8ABE2E55F8E066C5124E3772675AA236E1278'
+
+          Invoke-WebRequest -Uri $translationUri -OutFile $chineseIsl
+
+          $actualHash = (Get-FileHash -LiteralPath $chineseIsl -Algorithm SHA256).Hash
+          if ($actualHash -ne $expectedHash) {
+            throw "ChineseSimplified.isl hash mismatch: expected $expectedHash, got $actualHash."
           }
 
       - name: Compile Inno Setup installer
@@ -66,7 +81,7 @@ jobs:
 
           $chineseIsl = 'C:\Program Files (x86)\Inno Setup 6\Languages\ChineseSimplified.isl'
           if (-not (Test-Path -LiteralPath $chineseIsl)) {
-            throw "ChineseSimplified.isl was not found at $chineseIsl. Inno Setup 6.5.0 or later is required."
+            throw "ChineseSimplified.isl was not found at $chineseIsl."
           }
 
           $root = (Get-Location).Path
@@ -104,14 +119,14 @@ jobs:
             '[Languages]'
             'Name: "english"; MessagesFile: "compiler:Default.isl"'
             'Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
-            'Name: "chinesetraditional-tw"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
-            'Name: "chinesetraditional-hk"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
-            'Name: "chinesetraditional-mo"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
+            'Name: "chinesetraditional_tw"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
+            'Name: "chinesetraditional_hk"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
+            'Name: "chinesetraditional_mo"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
             ''
             '[LangOptions]'
-            'chinesetraditional-tw.LanguageID=$0404'
-            'chinesetraditional-hk.LanguageID=$0C04'
-            'chinesetraditional-mo.LanguageID=$1404'
+            'chinesetraditional_tw.LanguageID=$0404'
+            'chinesetraditional_hk.LanguageID=$0C04'
+            'chinesetraditional_mo.LanguageID=$1404'
             ''
             '[Tasks]'
             'Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked'
