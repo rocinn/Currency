@@ -45,7 +45,7 @@ dotnet test tests/Currency.Core.Tests
 ## 汇率数据
 
 主来源是 ExchangeRate-API 开放接口（要求署名，禁止再分发），备用来源是 currency-api。
-应用从用户设备直连，不含遥测。详见随包的 `README.txt` 与 `THIRD-PARTY-NOTICES.txt`。
+应用从用户设备直连，不含遥测。隐私政策见 [PRIVACY.md](PRIVACY.md)，发布包内附纯文本版 `PRIVACY.txt`。其余说明详见随包的 `README.txt` 与 `THIRD-PARTY-NOTICES.txt`。
 
 ## 开源项目致谢
 

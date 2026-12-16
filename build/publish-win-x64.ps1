@@ -21,7 +21,7 @@ dotnet publish $project -c Release -r win-x64 --self-contained true `
     -p:PublishReadyToRun=true `
     -o $staging
 
-Copy-Item -LiteralPath (Join-Path $root 'build/README.txt'), (Join-Path $root 'build/THIRD-PARTY-NOTICES.txt') -Destination $staging
+Copy-Item -LiteralPath (Join-Path $root 'build/README.txt'), (Join-Path $root 'build/THIRD-PARTY-NOTICES.txt'), (Join-Path $root 'build/PRIVACY.txt') -Destination $staging
 
 # 调试符号不入包：Skia 和 HarfBuzz 的 pdb 加起来有 100 MB，对使用者没有价值。
 # 需要分析崩溃时，用同样参数再发布一份到别处即可。

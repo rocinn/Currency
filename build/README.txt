@@ -22,6 +22,7 @@ Currency 桌面版（Windows x64）
 主来源不可用时自动切换到 currency-api（https://github.com/fawazahmed0/exchange-api）。
 应用只从你的设备直接访问上述接口，不含任何遥测，也不收集个人数据。
 状态栏显示汇率的数据更新时间，超过 24 小时会提示「数据可能已过期」。
+完整的中英双语隐私政策见随包的 PRIVACY.txt。
 
 遇到问题
 --------
