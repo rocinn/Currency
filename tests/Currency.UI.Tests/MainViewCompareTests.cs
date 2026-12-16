@@ -105,6 +105,33 @@ public class MainViewCompareTests
     }
 
     [AvaloniaFact]
+    public async Task Target_Badge_Right_Edge_Aligns_With_Amount_Boxes()
+    {
+        var (viewModel, window) = await CreateAsync();
+        try
+        {
+            viewModel.SetCompareMode(true);
+            Dispatcher.UIThread.RunJobs();
+
+            var badge = window.GetVisualDescendants().OfType<Label>()
+                .Single(label => label.IsVisible && Equals(label.Content, viewModel.Strings[StringKeys.TargetBadge]));
+            var badgeRight = badge.TranslatePoint(new Point(badge.Bounds.Width, 0), window)!.Value.X;
+
+            var boxRightEdges = window.GetVisualDescendants().OfType<TextBox>()
+                .Where(box => box.Name == "AmountBox" && box.IsVisible)
+                .Select(box => box.TranslatePoint(new Point(box.Bounds.Width, 0), window)!.Value.X)
+                .ToList();
+
+            Assert.NotEmpty(boxRightEdges);
+            Assert.All(boxRightEdges, edge => Assert.Equal(edge, badgeRight, precision: 1));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Mode_Switch_Aligns_With_Add_Button_And_Toggles_Active_Pill()
     {
         var (viewModel, window) = await CreateAsync();

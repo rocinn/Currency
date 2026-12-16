@@ -93,8 +93,10 @@
                                 Orientation="Horizontal"
                                 Spacing="6"
                                 VerticalAlignment="Center">
+                        <!-- 目标行隐藏了 AmountBox（含 6px 右边距），徽标补同样的右边距以与下方输入框右缘对齐 -->
                         <Label Theme="{StaticResource TagLabel}"
                                FontSize="11"
+                               Margin="0,0,6,0"
                                Content="{Binding Strings[TargetBadge]}"
                                IsVisible="{Binding IsCompareTarget}" />
                     </StackPanel>

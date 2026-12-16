@@ -74,6 +74,10 @@ jobs:
             throw "ChineseSimplified.isl hash mismatch: expected $expectedHash, got $actualHash."
           }
 
+      - name: Generate installer wizard images
+        shell: pwsh
+        run: pwsh -File build/make-installer-images.ps1
+
       - name: Compile Inno Setup installer
         shell: pwsh
         run: |
@@ -89,9 +93,14 @@ jobs:
           $staging = Join-Path $root "artifacts/Currency-win-x64-$version"
           $output = Join-Path $root "artifacts/installer"
           $publishedExe = Join-Path $staging "Currency.exe"
+          $setupIcon = Join-Path $root 'src/Currency.Desktop/Assets/currency.ico'
+          $wizardImage = Join-Path $root 'artifacts/installer-assets/wizard-image.png'
+          $wizardSmallImage = Join-Path $root 'src/Currency.Desktop/Assets/icons/currency-256.png'
 
-          if (-not (Test-Path -LiteralPath $publishedExe)) {
-            throw "Published application not found: $publishedExe"
+          foreach ($required in @($publishedExe, $setupIcon, $wizardImage, $wizardSmallImage)) {
+            if (-not (Test-Path -LiteralPath $required)) {
+              throw "Required installer input not found: $required"
+            }
           }
 
           New-Item -ItemType Directory -Path $output -Force | Out-Null
@@ -105,6 +114,9 @@ jobs:
             'DisableProgramGroupPage=yes'
             "OutputDir=$output"
             "OutputBaseFilename=Currency-win-x64-$version-setup"
+            "SetupIconFile=`"$setupIcon`""
+            "WizardImageFile=`"$wizardImage`""
+            "WizardSmallImageFile=`"$wizardSmallImage`""
             'Compression=lzma2'
             'SolidCompression=yes'
             'LZMADictionarySize=65536'
