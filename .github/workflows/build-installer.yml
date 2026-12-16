@@ -47,6 +47,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
+          $chineseIsl = 'C:\Program Files (x86)\Inno Setup 6\Languages\ChineseSimplified.isl'
+          if (-not (Test-Path -LiteralPath $chineseIsl)) {
+            throw "ChineseSimplified.isl was not found at $chineseIsl. Inno Setup 6.5.0 or later is required."
+          }
+
           $root = (Get-Location).Path
           $version = $env:APP_VERSION
           $staging = Join-Path $root "artifacts/Currency-win-x64-$version"
@@ -75,9 +80,24 @@ jobs:
             'ArchitecturesAllowed=x64compatible'
             'ArchitecturesInstallIn64BitMode=x64compatible'
             'UninstallDisplayIcon={app}\Currency.exe'
+            'LanguageDetectionMethod=uilanguage'
+            'ShowLanguageDialog=no'
+            'UsePreviousLanguage=no'
+            ''
+            '[Languages]'
+            'Name: "english"; MessagesFile: "compiler:Default.isl"'
+            'Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
+            'Name: "chinesetraditional-tw"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
+            'Name: "chinesetraditional-hk"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
+            'Name: "chinesetraditional-mo"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"'
+            ''
+            '[LangOptions]'
+            'chinesetraditional-tw.LanguageID=$0404'
+            'chinesetraditional-hk.LanguageID=$0C04'
+            'chinesetraditional-mo.LanguageID=$1404'
             ''
             '[Tasks]'
-            'Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked'
+            'Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked'
             ''
             '[Files]'
             'Source: "' + $staging + '\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs'
@@ -87,15 +107,58 @@ jobs:
             'Name: "{autodesktop}\Currency"; Filename: "{app}\Currency.exe"; Tasks: desktopicon'
             ''
             '[Run]'
-            'Filename: "{app}\Currency.exe"; Description: "Launch Currency"; Flags: nowait postinstall skipifsilent'
+            'Filename: "{app}\Currency.exe"; Description: "{cm:LaunchProgram,Currency}"; Flags: nowait postinstall skipifsilent'
           )
 
           $issPath = Join-Path $env:RUNNER_TEMP "Currency.iss"
-          Set-Content -LiteralPath $issPath -Value $iss -Encoding utf8
+          Set-Content -LiteralPath $issPath -Value $iss -Encoding utf8BOM
 
           & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' $issPath
           if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Verify installer languages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $root = (Get-Location).Path
+          $version = $env:APP_VERSION
+          $setup = Join-Path $root "artifacts/installer/Currency-win-x64-$version-setup.exe"
+
+          if (-not (Test-Path -LiteralPath $setup)) {
+            throw "Installer not found: $setup"
+          }
+
+          $testRoot = Join-Path $env:RUNNER_TEMP "installer-lang-test"
+
+          try {
+            foreach ($lang in @('chinesesimplified', 'english')) {
+              $target = Join-Path $testRoot $lang
+              $arguments = @(
+                '/VERYSILENT'
+                '/SUPPRESSMSGBOXES'
+                '/NORESTART'
+                "/LANG=$lang"
+                "/DIR=`"$target`""
+              )
+
+              $process = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
+              if ($process.ExitCode -ne 0) {
+                throw "Silent install with /LANG=$lang failed with exit code $($process.ExitCode)."
+              }
+
+              $installedExe = Join-Path $target 'Currency.exe'
+              if (-not (Test-Path -LiteralPath $installedExe)) {
+                throw "Installed Currency.exe not found for /LANG=$lang at $installedExe."
+              }
+            }
+          }
+          finally {
+            if (Test-Path -LiteralPath $testRoot) {
+              Remove-Item -LiteralPath $testRoot -Recurse -Force
+            }
           }
 
       - name: Upload installer and ZIP
