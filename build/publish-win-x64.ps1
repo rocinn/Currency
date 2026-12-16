@@ -18,14 +18,15 @@ foreach ($path in $staging, $zip) {
     if (Test-Path -LiteralPath $path) { Remove-Item -Recurse -Force -LiteralPath $path }
 }
 
-# 不裁剪：Semi 和 Ursa 与程序集裁剪的兼容性没有验证过。
-# ReadyToRun 把 IL 预编译成原生代码，启动时间从 2.2~2.8 秒降到 1.4 秒。
-# 原生库（Skia、HarfBuzz）随包分发而不是每次启动时解压，解压要多花 0.5~1 秒。
+# 开启全量裁剪去除未使用的 BCL/框架代码；UI 与主题程序集在 Currency.Desktop.csproj 中通过 TrimmerRootAssembly 保护。
+# ReadyToRun 把裁剪后的 IL 预编译成原生代码，保持约 1.4 秒启动。
+# 原生库（Skia、HarfBuzz、ANGLE）随包分发而不是每次启动时解压，解压要多花 0.5~1 秒。
 dotnet publish $project -c Release -r win-x64 --self-contained true `
     -p:Version=$Version `
     -p:PublishSingleFile=true `
     -p:IncludeNativeLibrariesForSelfExtract=false `
-    -p:PublishTrimmed=false `
+    -p:PublishTrimmed=true `
+    -p:TrimMode=full `
     -p:PublishReadyToRun=true `
     -o $staging
 

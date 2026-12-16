@@ -107,6 +107,8 @@ jobs:
             "OutputBaseFilename=Currency-win-x64-$version-setup"
             'Compression=lzma2'
             'SolidCompression=yes'
+            'LZMADictionarySize=65536'
+            'LZMANumFastBytes=273'
             'WizardStyle=modern'
             'PrivilegesRequired=lowest'
             'ArchitecturesAllowed=x64compatible'

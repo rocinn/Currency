@@ -21,4 +21,20 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
   </ItemGroup>
+  <PropertyGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <!-- Ursa 2.3.2 未做裁剪标注：未使用的 EnumSelector 触发 IL2075，主题 XAML 的 ReflectionBinding 触发 IL2026（绑定目标程序集均已保留）；
+         TrimmerSingleWarn 默认将其折叠为按程序集汇总的 IL2104，这里仅放行该汇总警告，应用自身代码的裁剪警告仍视为错误 -->
+    <NoWarn>$(NoWarn);IL2104</NoWarn>
+  </PropertyGroup>
+  <!-- 发布裁剪时保留应用自身与 Avalonia/Semi/Ursa 全部成员，避免运行时 avares:// XAML 资源与样式查找被误裁 -->
+  <Target Name="AddUiTrimmerRoots" BeforeTargets="PrepareForILLink" Condition="'$(PublishTrimmed)' == 'true'">
+    <ItemGroup>
+      <!-- 排除 .resources 卫星程序集（如 Currency.Presentation.resources），再匹配程序集名 -->
+      <_UiTrimCandidate Include="@(ReferenceCopyLocalPaths)"
+                        Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '\.resources$')) and $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(Currency|Avalonia|Semi\.Avalonia|Ursa)(\.|$)'))" />
+      <!-- 宿主自身程序集名为 Currency，不在 ReferenceCopyLocalPaths 中，需显式加入 -->
+      <TrimmerRootAssembly Include="Currency" />
+      <TrimmerRootAssembly Include="@(_UiTrimCandidate->'%(Filename)')" />
+    </ItemGroup>
+  </Target>
 </Project>

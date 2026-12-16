@@ -468,15 +468,15 @@ Currency.sln
 - `global.json` 锁定 SDK 10.0.303。
 - `Directory.Build.props` 统一开启可空引用类型和隐式 using，警告视为错误，集中管理版本号。
 - JSON 序列化用 `System.Text.Json` 的源生成，不依赖反射。
-- 发布命令：`dotnet publish src/Currency.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -p:PublishTrimmed=false -p:PublishReadyToRun=true`。
-- v1 不做程序集裁剪：Semi 和 Ursa 与裁剪的兼容性没有验证过，包体会大一些。
-- 开启 ReadyToRun 把 IL 预编译成原生代码。实测启动时间从 2.2～2.8 秒降到 1.4 秒，满足验收标准 1 的「不超过 2 秒」。代价是 exe 增大到约 134 MB。
+- 发布命令：`dotnet publish src/Currency.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -p:PublishTrimmed=true -p:TrimMode=full -p:PublishReadyToRun=true`。
+- 开启 `TrimMode=full` 程序集裁剪以缩小体积；`Currency.*`、`Avalonia*`、`Semi.Avalonia`、`Ursa*` 在 `Currency.Desktop.csproj` 中通过 `TrimmerRootAssembly` 保护，避免运行时 XAML 资源与主题样式被误裁（详见 `docs/superpowers/specs/2026-12-16-安装包体积优化-design.md`）。
+- 开启 ReadyToRun 把裁剪后的 IL 预编译成原生代码，启动时间维持在约 1.4～2 秒，满足验收标准 1 的「不超过 2 秒」。裁剪后 exe 约 82 MB。
 - 原生库（Skia、HarfBuzz）随包分发，不在每次启动时解压。解压要多花 0.5～1 秒。
 - 产物 `Currency-win-x64-<版本号>.zip`，由 `build/publish-win-x64.ps1` 一条命令生成，包含：
   - `Currency.exe` 和三个原生库 dll
   - `README.txt`：用法、数据来源与署名、SmartScreen 提示的处理方法
   - `THIRD-PARTY-NOTICES.txt`：Avalonia、Semi、Ursa、CLDR 的许可声明
-- 调试符号（pdb）不入包，zip 约 63 MB。
+- 调试符号（pdb）不入包，zip 约 41.4 MB（安装包 Inno Setup LZMA2 压缩后约 29.4 MB）。
 - 应用图标 `Currency.ico`（8 倍超采样生成 16/20/24/32/40/48/64/128/256 九档）通过 `<ApplicationIcon>` 编译进 exe，窗口和任务栏图标在代码里从 `avares://Currency/Assets/currency.ico` 加载，让 Windows 按 DPI 选用精确尺寸。
 - 不做代码签名。首次运行时 SmartScreen 会提示未知发布者，README 写明处理方法。
 - 首个版本号 1.0.0。发布到 GitHub Releases 由用户操作。
