@@ -77,9 +77,6 @@ public partial class CurrencyRowViewModel : ObservableObject
     /// <summary>等值换算模式始终显示金额输入框；比价模式的目标行隐藏输入框。</summary>
     public bool ShowAmountInput => !IsCompareTarget;
 
-    /// <summary>比价模式的目标行固定第一行，不显示拖拽手柄。</summary>
-    public bool ShowDragHandle => !IsCompareTarget;
-
     /// <summary>基准行或最省行显示左侧色条。</summary>
     public bool ShowAccent => IsBase || IsCheapest;
 
@@ -89,7 +86,6 @@ public partial class CurrencyRowViewModel : ObservableObject
     partial void OnIsCompareTargetChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowAmountInput));
-        OnPropertyChanged(nameof(ShowDragHandle));
     }
 
     partial void OnIsBaseChanged(bool value) => OnPropertyChanged(nameof(ShowAccent));

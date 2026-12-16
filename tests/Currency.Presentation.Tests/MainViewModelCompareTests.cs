@@ -97,7 +97,7 @@ public class MainViewModelCompareTests
     }
 
     [Fact]
-    public async Task Changing_Target_Moves_It_To_The_Top_And_Recomputes()
+    public async Task Changing_Target_Keeps_Its_Position_And_Recomputes()
     {
         var viewModel = await new Harness().CreateViewModelAsync(SavedWithRates("CNY", "USD", "JPY"));
         viewModel.SetCompareMode(true);
@@ -107,13 +107,16 @@ public class MainViewModelCompareTests
 
         viewModel.SetCompareTargetCommand.Execute("JPY");
 
-        Assert.Equal(["JPY", "CNY", "USD"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.Equal(["CNY", "USD", "JPY"], viewModel.Rows.Select(row => row.Currency.Code));
         Assert.Equal("JPY", viewModel.CompareTargetCode);
         Assert.Equal("Japanese Yen", viewModel.CompareTargetName);
-        Assert.True(viewModel.Rows[0].IsCompareTarget);
-        Assert.Equal("1 USD = 100.00 JPY", viewModel.Rows[2].RateText);
-        Assert.Equal("¥ 10,000", viewModel.Rows[2].ConvertedText);
-        Assert.True(viewModel.Rows[2].IsCheapest);
+        Assert.False(viewModel.Rows[0].IsCompareTarget);
+        Assert.True(viewModel.Rows[0].ShowAmountInput);
+        Assert.True(viewModel.Rows[2].IsCompareTarget);
+        Assert.False(viewModel.Rows[2].ShowAmountInput);
+        Assert.Equal("1 USD = 100.00 JPY", viewModel.Rows[1].RateText);
+        Assert.Equal("¥ 10,000", viewModel.Rows[1].ConvertedText);
+        Assert.True(viewModel.Rows[1].IsCheapest);
     }
 
     [Fact]
@@ -144,9 +147,9 @@ public class MainViewModelCompareTests
         var viewModel = await harness.CreateViewModelAsync(SavedWithRates("USD", "CNY", "JPY"));
         viewModel.SetCompareMode(true);
         viewModel.SetCompareTargetCommand.Execute("CNY");
-        viewModel.Rows[1].BeginEdit();
-        viewModel.Rows[1].AmountText = "14";
-        viewModel.Rows[1].EndEdit();
+        viewModel.Rows[0].BeginEdit();
+        viewModel.Rows[0].AmountText = "14";
+        viewModel.Rows[0].EndEdit();
 
         Assert.True(await viewModel.FlushOnExitAsync());
         var saved = await harness.ReadSavedStateAsync();
@@ -157,9 +160,11 @@ public class MainViewModelCompareTests
         var reloaded = await harness.CreateViewModelAsync(saved);
         Assert.True(reloaded.IsCompareMode);
         Assert.Equal("CNY", reloaded.CompareTargetCode);
-        Assert.Equal(["CNY", "USD", "JPY"], reloaded.Rows.Select(row => row.Currency.Code));
-        Assert.Equal("CN¥ 98.00", reloaded.Rows[1].ConvertedText);
-        Assert.True(reloaded.Rows[1].IsCheapest);
+        Assert.Equal(["USD", "CNY", "JPY"], reloaded.Rows.Select(row => row.Currency.Code));
+        Assert.True(reloaded.Rows[1].IsCompareTarget);
+        Assert.False(reloaded.Rows[1].ShowAmountInput);
+        Assert.Equal("CN¥ 98.00", reloaded.Rows[0].ConvertedText);
+        Assert.True(reloaded.Rows[0].IsCheapest);
     }
 
     [Fact]
@@ -190,45 +195,63 @@ public class MainViewModelCompareTests
     }
 
     [Fact]
-    public async Task Compare_Mode_Pins_Target_And_Limits_Move_Commands()
+    public async Task Compare_Mode_Keeps_Order_And_Allows_Free_Move_Commands()
     {
         var viewModel = await new Harness().CreateViewModelAsync(SavedWithRates("USD", "JPY", "CNY", "EUR"));
         viewModel.SetCompareMode(true);
 
-        Assert.Equal(["CNY", "USD", "JPY", "EUR"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.Equal(["USD", "JPY", "CNY", "EUR"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.True(viewModel.Rows[2].IsCompareTarget);
 
-        // 切入比价模式自动置顶后，移动命令状态立即刷新
         Assert.False(viewModel.Rows[0].CanMoveUp);
-        Assert.False(viewModel.Rows[0].CanMoveDown);
-        Assert.False(viewModel.Rows[0].MoveDownCommand.CanExecute(null));
-        Assert.False(viewModel.Rows[1].CanMoveUp);
-        Assert.False(viewModel.Rows[1].MoveUpCommand.CanExecute(null));
+        Assert.True(viewModel.Rows[0].CanMoveDown);
+        Assert.True(viewModel.Rows[1].CanMoveUp);
         Assert.True(viewModel.Rows[1].CanMoveDown);
         Assert.True(viewModel.Rows[2].CanMoveUp);
         Assert.True(viewModel.Rows[2].CanMoveDown);
         Assert.True(viewModel.Rows[3].CanMoveUp);
         Assert.False(viewModel.Rows[3].CanMoveDown);
 
-        // 强制执行被禁用的命令，顺序不变
-        viewModel.Rows[0].MoveDownCommand.Execute(null);
-        viewModel.Rows[1].MoveUpCommand.Execute(null);
-        Assert.Equal(["CNY", "USD", "JPY", "EUR"], viewModel.Rows.Select(row => row.Currency.Code));
-
-        // 其余普通行之间仍可正常上下移动
-        viewModel.Rows[2].MoveDownCommand.Execute(null);
-        Assert.Equal(["CNY", "USD", "EUR", "JPY"], viewModel.Rows.Select(row => row.Currency.Code));
-        Assert.True(viewModel.Rows[2].CanMoveUp);
-        Assert.False(viewModel.Rows[3].CanMoveDown);
-
-        viewModel.Rows[3].MoveUpCommand.Execute(null);
-        Assert.Equal(["CNY", "USD", "JPY", "EUR"], viewModel.Rows.Select(row => row.Currency.Code));
-
-        // 切回等值模式后恢复自由移动，不强制把比价目标留在第一行
-        viewModel.SetCompareMode(false);
-        Assert.True(viewModel.Rows[0].CanMoveDown);
-        Assert.True(viewModel.Rows[1].CanMoveUp);
-        viewModel.Rows[1].MoveUpCommand.Execute(null);
+        // 目标行可自由上移，且移动后仍是目标币种
+        viewModel.Rows[2].MoveUpCommand.Execute(null);
         Assert.Equal(["USD", "CNY", "JPY", "EUR"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.True(viewModel.Rows[1].IsCompareTarget);
+        Assert.False(viewModel.Rows[1].ShowAmountInput);
+
+        // 普通行可移到目标行上方
+        viewModel.Rows[2].MoveUpCommand.Execute(null);
+        Assert.Equal(["USD", "JPY", "CNY", "EUR"], viewModel.Rows.Select(row => row.Currency.Code));
+        viewModel.Rows[3].MoveUpCommand.Execute(null);
+        Assert.Equal(["USD", "JPY", "EUR", "CNY"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.True(viewModel.Rows[3].IsCompareTarget);
+    }
+
+    [Fact]
+    public async Task Compare_Mode_With_Non_First_Target_Preserves_Order_On_Add_Remove_And_Mode_Switch()
+    {
+        var viewModel = await new Harness().CreateViewModelAsync(SavedWithRates("USD", "JPY", "CNY", "EUR"));
+        viewModel.SetCompareMode(true);
+
+        viewModel.AddCurrency(CurrencyCatalog.Find("GBP")!);
+        Assert.Equal(["USD", "JPY", "CNY", "EUR", "GBP"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.Equal("CNY", viewModel.CompareTargetCode);
+        Assert.True(viewModel.Rows[2].IsCompareTarget);
+
+        viewModel.Rows[1].RemoveCommand.Execute(null);   // 删除目标上方的普通行 JPY
+        Assert.Equal(["USD", "CNY", "EUR", "GBP"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.Equal("CNY", viewModel.CompareTargetCode);
+        Assert.True(viewModel.Rows[1].IsCompareTarget);
+
+        viewModel.Rows[1].RemoveCommand.Execute(null);   // 删除非首位目标 CNY，回退到剩余首行 USD
+        Assert.Equal(["USD", "EUR", "GBP"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.Equal("USD", viewModel.CompareTargetCode);
+        Assert.True(viewModel.Rows[0].IsCompareTarget);
+
+        viewModel.SetCompareMode(false);
+        viewModel.SetCompareMode(true);
+        Assert.Equal(["USD", "EUR", "GBP"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.Equal("USD", viewModel.CompareTargetCode);
+        Assert.True(viewModel.Rows[0].IsCompareTarget);
     }
 
     [Fact]

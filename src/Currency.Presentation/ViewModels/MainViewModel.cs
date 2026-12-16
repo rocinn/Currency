@@ -156,8 +156,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
     {
         if (IsCompareMode == compare) return;
         IsCompareMode = compare;
-        if (compare) EnsureCompareTargetValid(moveToTop: true);
-        UpdateFlags();
+        EnsureCompareTargetValid();
         RefreshDisplay();
         SaveSoon();
     }
@@ -169,8 +168,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         if (!Rows.Any(row => row.Currency.Code == code)) return;
 
         _compareTarget = code;
-        EnsureCompareTargetValid(moveToTop: true);
-        UpdateFlags();
+        EnsureCompareTargetValid();
         RefreshDisplay();
         SaveSoon();
     }
@@ -181,7 +179,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         OnPropertyChanged(nameof(CompareTargetName));
     }
 
-    private void EnsureCompareTargetValid(bool moveToTop)
+    private void EnsureCompareTargetValid()
     {
         if (Rows.Count == 0)
         {
@@ -192,11 +190,6 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
             _compareTarget = Rows[0].Currency.Code;
         }
 
-        if (moveToTop)
-        {
-            var targetIndex = Rows.ToList().FindIndex(row => row.Currency.Code == _compareTarget);
-            if (targetIndex > 0) Rows.Move(targetIndex, 0);
-        }
         NotifyCompareTargetChanged();
     }
 
@@ -333,7 +326,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         {
             foreach (var (code, value) in savedAmounts) _compareAmounts[code] = value;
         }
-        EnsureCompareTargetValid(moveToTop: IsCompareMode);
+        EnsureCompareTargetValid();
         _rates.AdoptCachedSnapshot(state.CachedSnapshot);
         UpdateFlags();
     }
@@ -499,11 +492,8 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
     {
         for (var index = 0; index < Rows.Count; index++)
         {
-            // 比价模式下目标行固定在第一行：目标行不可下移，紧邻目标行的普通行不可上移
-            var isTarget = IsCompareMode && Rows[index].Currency.Code == _compareTarget;
-            var isAfterTarget = IsCompareMode && index > 0 && Rows[index - 1].Currency.Code == _compareTarget;
-            Rows[index].CanMoveUp = index > 0 && !isTarget && !isAfterTarget;
-            Rows[index].CanMoveDown = index < Rows.Count - 1 && !isTarget;
+            Rows[index].CanMoveUp = index > 0;
+            Rows[index].CanMoveDown = index < Rows.Count - 1;
         }
     }
 
@@ -518,29 +508,25 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         if (index < 0 || target < 0 || target >= Rows.Count) return;
 
         Rows.Move(index, target);
-        EnsureCompareTargetValid(moveToTop: IsCompareMode);
         UpdateFlags();
         SaveSoon();
     }
 
     /// <summary>
     /// 拖拽落位：insertionIndex 是「放到第 k 个容器之前」的插入点。
-    /// 比价模式钳制 k ≥ 1（目标行钉在第一行）；k 等于原索引或原索引 + 1 时原地放回，不移动、不保存。
+    /// k 等于原索引或原索引 + 1 时原地放回，不移动、不保存。
     /// </summary>
     public void MoveRowTo(CurrencyRowViewModel row, int insertionIndex)
     {
         var index = Rows.IndexOf(row);
         if (index < 0) return;
-        if (IsCompareMode && row.IsCompareTarget) return;
 
-        if (IsCompareMode) insertionIndex = Math.Max(insertionIndex, 1);
         insertionIndex = Math.Clamp(insertionIndex, 0, Rows.Count);
 
         var newIndex = insertionIndex > index ? insertionIndex - 1 : insertionIndex;
         if (newIndex == index) return;
 
         Rows.Move(index, newIndex);
-        EnsureCompareTargetValid(moveToTop: IsCompareMode);
         UpdateFlags();
         SaveSoon();
     }
@@ -553,7 +539,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
         var wasBase = row.Currency.Code == _baseCurrency;
         Rows.RemoveAt(index);
         _compareAmounts.Remove(row.Currency.Code);
-        EnsureCompareTargetValid(moveToTop: IsCompareMode);
+        EnsureCompareTargetValid();
 
         if (Rows.Count == 0)
         {
@@ -584,7 +570,7 @@ public partial class MainViewModel : ObservableObject, ICurrencyRowHost
             _baseAmount = 1m;
         }
 
-        EnsureCompareTargetValid(moveToTop: IsCompareMode);
+        EnsureCompareTargetValid();
         UpdateFlags();
         RefreshDisplay();
         SaveSoon();

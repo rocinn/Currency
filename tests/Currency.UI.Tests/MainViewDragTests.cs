@@ -29,7 +29,7 @@ public class RowDragMathTests
         Assert.Equal(expected, RowDragMath.GetSlot(centerY, OtherCentersWhenDraggingLast, 0, 3));
 
     [Fact]
-    public void Get_Slot_Clamps_To_Compare_Mode_Min_Slot() =>
+    public void Get_Slot_Clamps_To_Min_Slot() =>
         Assert.Equal(1, RowDragMath.GetSlot(10, OtherCentersWhenDraggingLast, 1, 3));
 
     [Theory]
@@ -108,25 +108,25 @@ public class MainViewDragTests
             .Single(view => ((CurrencyRowViewModel)view.DataContext!).Currency.Code == code);
 
     [AvaloniaFact]
-    public async Task Grip_Is_Hidden_On_The_Compare_Target_Row()
+    public async Task Grip_Is_Visible_On_Every_Row_In_Both_Modes()
     {
         var (viewModel, window) = await CreateAsync();
         try
         {
-            var targetGrip = RowView(window, "CNY").FindControl<Border>("DragHandle")!;
-            var normalGrip = RowView(window, "USD").FindControl<Border>("DragHandle")!;
-            Assert.True(targetGrip.IsVisible);   // 等值模式全部可见
-            Assert.True(normalGrip.IsVisible);
+            Assert.All(window.GetVisualDescendants().OfType<CurrencyRowView>(),
+                view => Assert.True(view.FindControl<Border>("DragHandle")!.IsVisible));
 
             viewModel.SetCompareMode(true);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.False(targetGrip.IsVisible);   // 目标行钉在第一行，不可拖
-            Assert.True(normalGrip.IsVisible);
+            Assert.Equal(["CNY", "USD", "JPY", "EUR"], viewModel.Rows.Select(r => r.Currency.Code));
+            Assert.All(window.GetVisualDescendants().OfType<CurrencyRowView>(),
+                view => Assert.True(view.FindControl<Border>("DragHandle")!.IsVisible));
 
             viewModel.SetCompareMode(false);
             Dispatcher.UIThread.RunJobs();
-            Assert.True(targetGrip.IsVisible);
+            Assert.All(window.GetVisualDescendants().OfType<CurrencyRowView>(),
+                view => Assert.True(view.FindControl<Border>("DragHandle")!.IsVisible));
         }
         finally
         {
@@ -272,28 +272,52 @@ public class MainViewDragTests
     }
 
     [AvaloniaFact]
-    public async Task Compare_Mode_Clamps_Drag_Above_Target_Row_To_Index_1()
+    public async Task Compare_Mode_Drags_Row_Above_Target_And_Drags_Target_Row()
     {
-        var (viewModel, _, window) = await CreateDragAsync();
+        var (viewModel, view, window) = await CreateDragAsync();
         try
         {
             viewModel.SetCompareMode(true);
             Dispatcher.UIThread.RunJobs();
 
+            // 1. 普通行 EUR 拖到目标行 CNY 上方
             var eurView = RowView(window, "EUR");
             var start = InWindow(eurView.FindControl<Border>("DragHandle")!, window);
             var cnyCenter = InWindow(RowView(window, "CNY"), window);
 
             window.MouseDown(start, MouseButton.Left);
-            // 试图拖到目标行 CNY 上方：被阻尼拉回且钳制到索引 1
             window.MouseMove(cnyCenter + new Point(0, -40), RawInputModifiers.LeftMouseButton);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(0, ShiftY(window, "CNY"));
+            Assert.Equal(RowView(window, "CNY").Bounds.Height, ShiftY(window, "CNY"));
             Assert.Equal(RowView(window, "CNY").Bounds.Height, ShiftY(window, "USD"));
+            Assert.Equal(RowView(window, "CNY").Bounds.Height, ShiftY(window, "JPY"));
 
             window.MouseUp(cnyCenter + new Point(0, -40), MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(["CNY", "EUR", "USD", "JPY"], viewModel.Rows.Select(r => r.Currency.Code));
+            Assert.Equal(["EUR", "CNY", "USD", "JPY"], viewModel.Rows.Select(r => r.Currency.Code));
+
+            // 2. 目标行 CNY 自身拖到 USD 下方，且移动后仍是目标币种
+            var targetGrip = RowView(window, "CNY").FindControl<Border>("DragHandle")!;
+            var targetStart = InWindow(targetGrip, window);
+            var usdCenter = InWindow(RowView(window, "USD"), window);
+
+            window.MouseDown(targetStart, MouseButton.Left);
+            window.MouseMove(usdCenter + new Point(0, 10), RawInputModifiers.LeftMouseButton);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(view.RowDrag!.IsDragging);
+
+            window.MouseUp(usdCenter + new Point(0, 10), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(view.RowDrag.IsDragging);
+            Assert.Equal(["EUR", "USD", "CNY", "JPY"], viewModel.Rows.Select(r => r.Currency.Code));
+            Assert.Equal("CNY", viewModel.CompareTargetCode);
+            Assert.True(viewModel.Rows[2].IsCompareTarget);
+            Assert.False(viewModel.Rows[2].ShowAmountInput);
+            Assert.All(viewModel.Rows.Select(r => r.Currency.Code), code =>
+            {
+                Assert.Null(RowView(window, code).RenderTransform);
+                Assert.Equal(0, RowView(window, code).ZIndex);
+            });
         }
         finally
         {

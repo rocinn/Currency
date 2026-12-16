@@ -55,20 +55,21 @@ public class MainViewModelDragTests
     }
 
     [Fact]
-    public async Task Compare_Mode_Clamps_Insertion_Below_The_Target_Row()
+    public async Task Compare_Mode_Allows_Moving_Rows_To_Top_And_Dragging_Target()
     {
         var viewModel = await new Harness().CreateViewModelAsync(Saved("USD", "JPY", "CNY", "EUR"));
         viewModel.SetCompareMode(true);
-        Assert.Equal(["CNY", "USD", "JPY", "EUR"], viewModel.Rows.Select(row => row.Currency.Code));   // 目标已置顶
+        Assert.Equal(["USD", "JPY", "CNY", "EUR"], viewModel.Rows.Select(row => row.Currency.Code));
 
         var eur = viewModel.Rows.Single(row => row.Currency.Code == "EUR");
-        viewModel.MoveRowTo(eur, 0);   // 想拖到目标上方 → 钳到 k=1，落在目标正下方
-        Assert.Equal(["CNY", "EUR", "USD", "JPY"], viewModel.Rows.Select(row => row.Currency.Code));
+        viewModel.MoveRowTo(eur, 0);
+        Assert.Equal(["EUR", "USD", "JPY", "CNY"], viewModel.Rows.Select(row => row.Currency.Code));
 
-        var target = viewModel.Rows[0];
-        viewModel.MoveRowTo(target, 2);   // 拖目标行本身：整体忽略
-        Assert.Equal(["CNY", "EUR", "USD", "JPY"], viewModel.Rows.Select(row => row.Currency.Code));
-        Assert.True(viewModel.Rows[0].IsCompareTarget);
+        var target = viewModel.Rows.Single(row => row.Currency.Code == "CNY");
+        viewModel.MoveRowTo(target, 1);
+        Assert.Equal(["EUR", "CNY", "USD", "JPY"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.True(viewModel.Rows[1].IsCompareTarget);
+        Assert.False(viewModel.Rows[1].ShowAmountInput);
     }
 
     [Fact]
@@ -76,15 +77,16 @@ public class MainViewModelDragTests
     {
         var viewModel = await new Harness().CreateViewModelAsync(Saved("USD", "JPY", "CNY"));
         viewModel.SetCompareMode(true);
-        Assert.Equal(["CNY", "USD", "JPY"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.Equal(["USD", "JPY", "CNY"], viewModel.Rows.Select(row => row.Currency.Code));
+
+        viewModel.Rows[0].MoveUpCommand.Execute(null);
+        Assert.Equal(["USD", "JPY", "CNY"], viewModel.Rows.Select(row => row.Currency.Code));   // 首行不可再上移
 
         viewModel.Rows[1].MoveUpCommand.Execute(null);
-        Assert.Equal(["CNY", "USD", "JPY"], viewModel.Rows.Select(row => row.Currency.Code));   // 紧邻目标不可上移
+        Assert.Equal(["JPY", "USD", "CNY"], viewModel.Rows.Select(row => row.Currency.Code));
 
-        viewModel.Rows[2].MoveUpCommand.Execute(null);
-        Assert.Equal(["CNY", "JPY", "USD"], viewModel.Rows.Select(row => row.Currency.Code));   // 其余行仍可上移
-
-        viewModel.Rows[1].MoveUpCommand.Execute(null);
-        Assert.Equal(["CNY", "JPY", "USD"], viewModel.Rows.Select(row => row.Currency.Code));   // JPY 现在紧邻目标，不可再上移
+        viewModel.Rows[2].MoveUpCommand.Execute(null);   // 目标行可上移
+        Assert.Equal(["JPY", "CNY", "USD"], viewModel.Rows.Select(row => row.Currency.Code));
+        Assert.True(viewModel.Rows[1].IsCompareTarget);
     }
 }

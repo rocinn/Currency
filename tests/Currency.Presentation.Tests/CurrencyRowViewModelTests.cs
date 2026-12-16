@@ -97,20 +97,6 @@ public class CurrencyRowViewModelTests
     }
 
     [Fact]
-    public void Drag_Handle_Visibility_Follows_Compare_Target()
-    {
-        var strings = new Localizer(AppLanguage.English);
-        var yuan = new CurrencyRowViewModel(CurrencyCatalog.Find("CNY")!, strings, new NoopHost());
-        Assert.True(yuan.ShowDragHandle);
-
-        yuan.IsCompareTarget = true;
-        Assert.False(yuan.ShowDragHandle);
-
-        yuan.IsCompareTarget = false;
-        Assert.True(yuan.ShowDragHandle);
-    }
-
-    [Fact]
     public void Drag_Handle_String_Is_Localized()
     {
         var strings = new Localizer(AppLanguage.ZhHans);

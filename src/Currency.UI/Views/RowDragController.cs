@@ -80,7 +80,7 @@ public sealed class RowDragController
     {
         if (_detached || _committing || _draggedRow is not null || _pendingRow is not null) return;
         var row = rowView.ViewModel;
-        if (row is null || (_viewModel.IsCompareMode && row.IsCompareTarget)) return;
+        if (row is null) return;
         if (rowView.GetVisualAncestors().OfType<Panel>().FirstOrDefault() is not { } panel) return;
 
         _panel = panel;
@@ -136,7 +136,7 @@ public sealed class RowDragController
         _pendingRow = null;
         _oldIndex = index;
         _slot = index;
-        _minSlot = _viewModel.IsCompareMode ? 1 : 0;
+        _minSlot = 0;
         _maxSlot = views.Count - 1;
         _rowHeight = row.Bounds.Height;
         _centersY = views.Select(v => v.TranslatePoint(v.Bounds.Center, panel)!.Value.Y).ToArray();

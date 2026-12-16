@@ -58,7 +58,7 @@
                     Classes.cheapestAccent="{Binding IsCheapest}"
                     IsVisible="{Binding ShowAccent}" />
 
-            <!-- 拖拽手柄。比价模式的目标行不可拖 -->
+            <!-- 拖拽手柄：两种模式下所有行（含比价目标行）均可拖拽排序 -->
             <Border Grid.Column="1"
                     Name="DragHandle"
                     Background="Transparent"
@@ -67,7 +67,6 @@
                     VerticalAlignment="Center"
                     Cursor="Hand"
                     ToolTip.Tip="{Binding Strings[DragHandle]}"
-                    IsVisible="{Binding ShowDragHandle}"
                     PointerPressed="OnGripPointerPressed">
                 <PathIcon Width="12" Height="16"
                           Opacity="0.7"

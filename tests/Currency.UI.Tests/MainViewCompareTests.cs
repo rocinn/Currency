@@ -91,6 +91,12 @@ public class MainViewCompareTests
             var rateText = targetView.GetVisualDescendants().OfType<TextBlock>()
                 .Single(block => block.Classes.Contains("rate"));
             Assert.Equal("Comparison target", rateText.Text);
+
+            var badges = window.GetVisualDescendants().OfType<Label>()
+                .Where(label => label.IsVisible && Equals(label.Content, viewModel.Strings[StringKeys.TargetBadge]))
+                .ToList();
+            var badge = Assert.Single(badges);
+            Assert.True(targetView.IsVisualAncestorOf(badge));
         }
         finally
         {
