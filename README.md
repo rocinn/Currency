@@ -31,7 +31,7 @@ pwsh -File build/pack-msix.ps1 -Version 1.0.0 -InputDir artifacts/Currency-win-x
     -IdentityName <Partner Center 分配的包标识名> -Publisher <CN=... 的发布者 ID>
 ```
 
-产物是 `artifacts/store/win-x64/*.msixupload`，直接上传 Partner Center（身份必须与商店"包标识"一致；本机打包需要 Windows SDK 的 makeappx）。打 tag 的 CI 会同时发布安装器与 MSIX——后者需要在 GitHub 仓库 Variables 里配置 `MSIX_IDENTITY_NAME` 与 `MSIX_PUBLISHER` 后才启用。
+产物是 `artifacts/store/win-x64/*.msixupload`，直接上传 Partner Center。商店包身份的默认值写在 workflow 里（Partner Center 分配的公开标识，可用同名仓库 Variables `MSIX_IDENTITY_NAME` / `MSIX_PUBLISHER` 覆盖）。本机打包需要 Windows SDK 的 makeappx。打 tag 的 CI 会同时发布安装器与 MSIX。
 
 ## 结构
 

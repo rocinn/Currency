@@ -18,6 +18,12 @@ jobs:
   build:
     runs-on: windows-latest
 
+    env:
+      # 商店包身份：默认用 Partner Center 分配的值（公开标识符，非凭据），同名仓库 Variables 可覆盖
+      MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME || '55870rocin.Currency' }}
+      MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER || 'CN=D1278459-AF25-4DE8-9AF0-4C600BFEDE3C' }}
+      MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME || 'rocinn' }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -208,7 +214,6 @@ jobs:
           }
 
       - name: Locate Windows SDK MakeAppx
-        if: ${{ vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -229,12 +234,7 @@ jobs:
           Write-Host "Using makeappx: $makeappx"
 
       - name: Pack MSIX for Microsoft Store
-        if: ${{ vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' }}
         shell: pwsh
-        env:
-          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
-          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
-          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
         run: >
           pwsh -File build/pack-msix.ps1
           -Version $env:APP_VERSION
@@ -245,30 +245,12 @@ jobs:
           -MakeAppx $env:MAKEAPPX
 
       - name: Upload MSIX to GitHub Release
-        if: ${{ vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           files: artifacts/store/win-x64/*.msixupload
           fail_on_unmatched_files: true
           generate_release_notes: false
-
-      - name: Explain skipped MSIX packaging
-        if: ${{ vars.MSIX_IDENTITY_NAME == '' || vars.MSIX_PUBLISHER == '' }}
-        shell: pwsh
-        run: |
-          $note = @(
-            '## MSIX 打包已跳过',
-            '',
-            '在 GitHub 仓库 Settings → Secrets and variables → Actions → Variables 配置以下仓库变量后，',
-            '下次打 tag 即会同时产出商店用 MSIX：',
-            '',
-            '- `MSIX_IDENTITY_NAME`：Partner Center → 应用 → 概览 → 包标识 → Package/Identity/Name',
-            '- `MSIX_PUBLISHER`：同页面的 Package/Identity/Publisher（CN=... 形式）',
-            '- `MSIX_PUBLISHER_DISPLAY_NAME`（可选）：商店页面展示的发布者名称，默认 Currency'
-          )
-          ($note -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
-          Write-Host ($note -join "`n")
 
       - name: Upload installer to GitHub Release
         uses: softprops/action-gh-release@v2
