@@ -207,6 +207,69 @@ jobs:
             }
           }
 
+      - name: Locate Windows SDK MakeAppx
+        if: ${{ vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $kitRoot = 'C:\Program Files (x86)\Windows Kits\10\bin'
+          $makeappx = Get-ChildItem -LiteralPath $kitRoot -Directory |
+              Where-Object { $parsed = $null; [version]::TryParse($_.Name, [ref]$parsed) } |
+              Sort-Object { [version]$_.Name } -Descending |
+              ForEach-Object { Join-Path $_.FullName 'x64/makeappx.exe' } |
+              Where-Object { Test-Path -LiteralPath $_ } |
+              Select-Object -First 1
+
+          if (-not $makeappx) {
+            throw "makeappx.exe was not found under $kitRoot."
+          }
+
+          "MAKEAPPX=$makeappx" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Using makeappx: $makeappx"
+
+      - name: Pack MSIX for Microsoft Store
+        if: ${{ vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' }}
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: >
+          pwsh -File build/pack-msix.ps1
+          -Version $env:APP_VERSION
+          -InputDir "artifacts/Currency-win-x64-$env:APP_VERSION"
+          -IdentityName $env:MSIX_IDENTITY_NAME
+          -Publisher $env:MSIX_PUBLISHER
+          -PublisherDisplayName $env:MSIX_PUBLISHER_DISPLAY_NAME
+          -MakeAppx $env:MAKEAPPX
+
+      - name: Upload MSIX to GitHub Release
+        if: ${{ vars.MSIX_IDENTITY_NAME != '' && vars.MSIX_PUBLISHER != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: artifacts/store/win-x64/*.msixupload
+          fail_on_unmatched_files: true
+          generate_release_notes: false
+
+      - name: Explain skipped MSIX packaging
+        if: ${{ vars.MSIX_IDENTITY_NAME == '' || vars.MSIX_PUBLISHER == '' }}
+        shell: pwsh
+        run: |
+          $note = @(
+            '## MSIX 打包已跳过',
+            '',
+            '在 GitHub 仓库 Settings → Secrets and variables → Actions → Variables 配置以下仓库变量后，',
+            '下次打 tag 即会同时产出商店用 MSIX：',
+            '',
+            '- `MSIX_IDENTITY_NAME`：Partner Center → 应用 → 概览 → 包标识 → Package/Identity/Name',
+            '- `MSIX_PUBLISHER`：同页面的 Package/Identity/Publisher（CN=... 形式）',
+            '- `MSIX_PUBLISHER_DISPLAY_NAME`（可选）：商店页面展示的发布者名称，默认 Currency'
+          )
+          ($note -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          Write-Host ($note -join "`n")
+
       - name: Upload installer to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
