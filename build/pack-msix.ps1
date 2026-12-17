@@ -9,6 +9,8 @@
     [Parameter(Mandatory = $true)][string]$Publisher,
     # 商店页面展示的发布者名称
     [string]$PublisherDisplayName = 'rocin',
+    # 应用显示名，必须与 Partner Center 已保留的应用名完全一致，否则上传校验失败
+    [string]$DisplayName = 'Currency 汇率助手',
     # makeappx.exe 路径；不传则在本机 Windows SDK 安装目录里找最新版
     [string]$MakeAppx,
     # 输出目录
@@ -118,7 +120,7 @@ $manifest = @"
   <Identity Name="$(Escape-Xml $IdentityName)" Publisher="$(Escape-Xml $Publisher)" Version="$msixVersion" ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>$(Escape-Xml 'Currency')</DisplayName>
+    <DisplayName>$(Escape-Xml $DisplayName)</DisplayName>
     <PublisherDisplayName>$(Escape-Xml $PublisherDisplayName)</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -135,7 +137,7 @@ $manifest = @"
   <Applications>
     <Application Id="Currency" Executable="Currency.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-          DisplayName="Currency"
+          DisplayName="$(Escape-Xml $DisplayName)"
           Description="Desktop currency converter with live exchange rates"
           BackgroundColor="transparent"
           Square150x150Logo="Assets\Square150x150Logo.png"
