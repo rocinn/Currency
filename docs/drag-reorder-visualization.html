@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Currency 拖拽排序原理可视化</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --panel: #ffffff;
+      --panel-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --faint: #94a3b8;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --shadow-drag: 0 10px 24px rgba(15, 23, 42, 0.16);
+      --ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --panel: #111827;
+        --panel-soft: #0f172a;
+        --border: #243044;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --faint: #64748b;
+        --accent: #60a5fa;
+        --accent-soft: rgba(37, 99, 235, 0.16);
+        --accent-border: #1e40af;
+        --success: #4ade80;
+        --success-soft: rgba(22, 163, 74, 0.12);
+        --warning: #fbbf24;
+        --warning-soft: rgba(217, 119, 6, 0.12);
+        --danger: #f87171;
+        --danger-soft: rgba(220, 38, 38, 0.14);
+        --code-bg: #020617;
+        --code-text: #e2e8f0;
+        --shadow-drag: 0 12px 28px rgba(0, 0, 0, 0.45);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 40px; }
+    header.top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 16px; margin-bottom: 18px;
+    }
+    h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -0.02em; }
+    .lead { margin: 0; color: var(--muted); font-size: 14px; max-width: 640px; }
+    .lead code { background: var(--panel); border: 1px solid var(--border); padding: 0 5px; border-radius: 4px; font-size: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .toggle {
+      font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--panel);
+      color: var(--text); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: all .15s ease;
+      user-select: none;
+    }
+    button:hover, .toggle:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary:hover { filter: brightness(1.08); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .toggle input { accent-color: var(--accent); margin: 0; cursor: pointer; }
+
+    .grid { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(380px, 1.08fr); gap: 18px; align-items: start; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .panel-head {
+      padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--panel-soft);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .panel-head h2 { font-size: 15px; margin: 0; }
+    .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+    .pill.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .pill.commit { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
+
+    .sim-body { padding: 14px 16px 16px; }
+    .viewport-shell { position: relative; }
+    .viewport {
+      position: relative; height: 348px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 10px; background: var(--panel-soft); scrollbar-gutter: stable;
+    }
+    .edge-zone {
+      position: absolute; left: 0; right: 0; height: 32px; pointer-events: none; z-index: 5;
+      opacity: 0; transition: opacity .15s ease;
+    }
+    .edge-zone.top { top: 0; background: linear-gradient(to bottom, var(--accent-soft), transparent); border-top: 2px dashed var(--accent); }
+    .edge-zone.bottom { bottom: 0; background: linear-gradient(to top, var(--accent-soft), transparent); border-bottom: 2px dashed var(--accent); }
+    .edge-zone.on { opacity: 1; }
+
+    #list {
+      position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px;
+    }
+
+    .row {
+      position: relative; height: 64px; margin: 0; flex-shrink: 0; border: 1px solid var(--border); border-radius: 9px;
+      background: var(--panel); display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    }
+    .row.base { background: var(--success-soft); }
+    .row.elevated {
+      z-index: 10; box-shadow: var(--shadow-drag); border-color: var(--accent-border); background: var(--panel);
+    }
+    .grip {
+      width: 24px; height: 36px; display: flex; align-items: center; justify-content: center;
+      color: var(--faint); font-size: 18px; cursor: grab; border-radius: 6px; touch-action: none; flex-shrink: 0;
+    }
+    .grip:hover { background: var(--bg); color: var(--accent); }
+    .grip:active { cursor: grabbing; }
+    .cur-code { font-weight: 700; width: 44px; font-size: 15px; }
+    .cur-name { font-size: 12px; color: var(--muted); }
+    .badge { font-size: 11px; color: var(--success); background: var(--panel); border: 1px solid var(--border); padding: 0 6px; border-radius: 4px; }
+    .amt { margin-left: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+    /* 透视辅助线 */
+    .row-center {
+      position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--faint);
+      pointer-events: none; display: none;
+    }
+    .row-center span {
+      position: absolute; right: 6px; top: -9px; font-size: 10px; color: var(--muted);
+      background: var(--panel); padding: 0 4px; font-family: ui-monospace, monospace;
+    }
+    body.xray .row-center { display: block; }
+    .drag-center-line {
+      position: absolute; left: 0; right: 0; border-top: 2px dashed var(--danger); z-index: 20;
+      pointer-events: none; display: none;
+    }
+    .drag-center-line span {
+      position: absolute; left: 8px; top: -18px; font-size: 11px; color: var(--danger);
+      background: var(--danger-soft); border: 1px solid var(--danger); padding: 0 6px; border-radius: 4px;
+      font-family: ui-monospace, monospace; white-space: nowrap;
+    }
+    body.xray .drag-center-line.on { display: block; }
+    .slot-banner {
+      margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+      background: var(--panel-soft); border: 1px dashed var(--border); color: var(--muted);
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .slot-banner strong { color: var(--accent); font-family: ui-monospace, monospace; }
+
+    .vars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .var { background: var(--panel-soft); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+    .var .k { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+    .var .v { font-size: 15px; font-weight: 600; font-family: ui-monospace, monospace; margin-top: 2px; word-break: break-all; }
+    .var .v.blue { color: var(--accent); }
+    .var .v.green { color: var(--success); }
+    .var .v.orange { color: var(--warning); }
+    .hint { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+
+    /* 右侧步骤 */
+    .steps { padding: 12px; display: flex; flex-direction: column; gap: 10px; max-height: 660px; overflow-y: auto; }
+    .step {
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; cursor: pointer;
+      transition: all .18s ease; opacity: .72; background: var(--panel);
+    }
+    .step:hover { opacity: 1; border-color: var(--accent-border); }
+    .step.active { opacity: 1; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+    .step.done .num { background: var(--success); color: #fff; border-color: var(--success); }
+    .step-head { display: flex; align-items: center; gap: 9px; }
+    .num {
+      width: 22px; height: 22px; border-radius: 6px; background: var(--panel-soft); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .step.active .num { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .step h3 { margin: 0; font-size: 14px; }
+    .step p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .step.active p { color: var(--text); }
+    .formula {
+      margin-top: 7px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; color: var(--accent);
+      overflow-x: auto; white-space: nowrap;
+    }
+    .src { font-size: 11px; color: var(--faint); margin-top: 7px; font-family: ui-monospace, monospace; }
+    pre {
+      margin: 6px 0 0; background: var(--code-bg); color: var(--code-text); border-radius: 7px;
+      padding: 9px 11px; font-size: 11.5px; line-height: 1.5; overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    pre .cm { color: #7d8da6; }
+    pre .kw { color: #93c5fd; }
+    pre .hl { background: rgba(96, 165, 250, 0.2); display: block; margin: 0 -11px; padding: 0 11px; }
+
+    /* 底部对比 */
+    .bottom { margin-top: 18px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .bottom { grid-template-columns: 1fr; } }
+    .compare { padding: 16px; }
+    .compare h2, .notes h2 { margin: 0 0 6px; font-size: 16px; }
+    .compare .sub, .notes .sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+    .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .vs { grid-template-columns: 1fr; } }
+    .vs-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .vs-card.good { border-color: var(--success); background: var(--success-soft); }
+    .vs-card.bad { border-color: var(--danger); background: var(--danger-soft); }
+    .vs-card h3 { margin: 0 0 4px; font-size: 14px; }
+    .vs-card.good h3 { color: var(--success); }
+    .vs-card.bad h3 { color: var(--danger); }
+    .vs-card p { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+    .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: ui-monospace, monospace; font-weight: 700; }
+    .chip { padding: 4px 9px; border-radius: 6px; background: var(--panel); border: 1px solid var(--border); font-size: 13px; }
+    .chip.moved { border-color: var(--accent); color: var(--accent); }
+    .chip.keep { border-color: var(--success); color: var(--success); }
+    .chip.flip { border-color: var(--danger); color: var(--danger); }
+    .arrow { color: var(--muted); font-size: 12px; width: 100%; margin: 2px 0; font-weight: 400; }
+    .notes { padding: 16px; }
+    .notes ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+    .notes li { margin-bottom: 8px; }
+    .notes code { background: var(--panel-soft); border: 1px solid var(--border); padding: 0 5px; border-radius: 4px; font-size: 12px; color: var(--text); }
+
+    /* 自动演示虚拟指针 */
+    .ghost-pointer {
+      position: fixed; width: 22px; height: 22px; border-radius: 50%; z-index: 9999; pointer-events: none;
+      border: 2px solid #fff; background: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 4px 10px rgba(0,0,0,.3);
+      transform: translate(-50%, -50%); display: none; transition: background .1s ease;
+    }
+    .ghost-pointer.down { background: var(--warning); box-shadow: 0 0 0 2px var(--warning), 0 4px 10px rgba(0,0,0,.3); }
+    .ghost-pointer .tag {
+      position: absolute; left: 24px; top: -4px; background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); font-size: 11px; padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+      background: var(--panel); border: 1px solid var(--border); color: var(--text); box-shadow: var(--shadow-drag);
+      padding: 9px 16px; border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 10000;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body class="xray">
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <h1>Currency 拖拽排序原理可视化</h1>
+        <p class="lead">核心机制：<b>视觉先行，松手才改数据</b>。拖动中只更新 <code>TranslateTransform</code> 预览槽位，落位动画结束后才调用 <code>MoveRowTo</code> 修改集合并保存。</p>
+      </div>
+      <div class="toolbar">
+        <button class="primary" id="demoDown">▶ 演示：向下拖到末尾</button>
+        <button id="demoUp">▶ 演示：向上拖</button>
+        <button id="demoCancel">▶ 演示：Esc 取消</button>
+        <button id="demoScroll">▶ 演示：边缘滚动</button>
+        <label class="toggle"><input type="checkbox" id="xrayToggle" checked> 透视辅助线</label>
+        <button id="resetBtn">↺ 重置</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- 左栏：交互模拟 -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>交互模拟 · RowDragController</h2>
+          <span class="pill" id="phasePill">空闲</span>
+        </div>
+        <div class="sim-body">
+          <div class="viewport-shell">
+            <div class="viewport" id="viewport">
+              <div id="list">
+                <div class="drag-center-line" id="dragCenterLine"><span id="dragCenterLabel"></span></div>
+              </div>
+            </div>
+            <div class="edge-zone top" id="edgeTop"></div>
+            <div class="edge-zone bottom" id="edgeBottom"></div>
+          </div>
+          <div class="slot-banner">
+            <span id="slotExplain">按住左侧 <b>⠿</b> 手柄并移动超过 <b>4px</b> 开始拖动</span>
+            <span>预览顺序：<strong id="previewOrder">USD · EUR · CNY · JPY · GBP · AUD</strong></span>
+          </div>
+          <div class="vars">
+            <div class="var"><div class="k">_oldIndex（原索引）</div><div class="v" id="vOld">-</div></div>
+            <div class="var"><div class="k">_slot（目标槽位）</div><div class="v blue" id="vSlot">-</div></div>
+            <div class="var"><div class="k">rawCenterY → damped</div><div class="v" id="vCenter">-</div></div>
+            <div class="var"><div class="k">dragged.Y（视觉偏移）</div><div class="v" id="vDragY">-</div></div>
+            <div class="var"><div class="k">Rows 已修改？</div><div class="v green" id="vCommitted">否</div></div>
+            <div class="var"><div class="k">SaveSoon() 调用次数</div><div class="v" id="vSaves">0</div></div>
+          </div>
+          <p class="hint">提示：视口高度刻意限制为约 5 行，拖动到上下 <b>32px</b> 边缘区域可观察 60Hz 自动滚动与坐标补偿；拖动中按 <b>Esc</b> 可取消。</p>
+        </div>
+      </section>
+
+      <!-- 右栏：5 步原理与源码 -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>原理拆解 · 随拖动自动高亮</h2>
+          <span class="pill" id="stepHint">点击卡片可单独查看</span>
+        </div>
+        <div class="steps" id="steps">
+          <article class="step" data-step="1">
+            <div class="step-head"><span class="num">1</span><h3>按下左键：只记录起点，4px 阈值防误触</h3></div>
+            <p>手柄按下时仅保存 <code>_pendingRow</code> 与起点并捕获指针；未超过 4px 就松开视为普通点击，不进入拖拽。</p>
+            <div class="formula">|ΔX| &lt; 4 且 |ΔY| &lt; 4 → 不触发 BeginDrag</div>
+            <div class="src">RowDragController.cs:79 / :111</div>
+            <pre><span class="kw">var</span> delta = point - _pressPoint;
+<span class="hl"><span class="kw">if</span> (Math.Abs(delta.X) &lt; DragThreshold &amp;&amp;
+    Math.Abs(delta.Y) &lt; DragThreshold) <span class="kw">return</span>;</span>
+BeginDrag(e.Pointer);</pre>
+          </article>
+
+          <article class="step" data-step="2">
+            <div class="step-head"><span class="num">2</span><h3>开始拖动：浮起被拖行，快照原始中心坐标</h3></div>
+            <p>记录 <code>_oldIndex</code>、行高与各行中心 Y；其余行挂上 180ms <code>CubicEaseOut</code> 过渡；被拖行置顶（ZIndex=10）加阴影，无动画 1:1 跟手。</p>
+            <div class="formula">_otherCentersY = 排除被拖行后的原始中心 Y 数组</div>
+            <div class="src">RowDragController.cs:122</div>
+            <pre>_oldIndex = index; _slot = index;
+_rowHeight = row.Bounds.Height;
+_centersY = views.Select(v =&gt;
+    v.TranslatePoint(v.Bounds.Center, panel)!.Value.Y).ToArray();
+_otherCentersY = _centersY.Where((_, i) =&gt; i != index).ToArray();
+<span class="cm">// 其余行配置 TranslateTransform.Y 过渡，被拖行 SetElevated(true)</span></pre>
+          </article>
+
+          <article class="step" data-step="3">
+            <div class="step-head"><span class="num">3</span><h3>中心点判定槽位：越过几行中线，就排到第几槽</h3></div>
+            <p>被拖行中心越过某行原始中心，槽位计数 +1；首尾越界部分乘 <b>0.35</b> 阻尼，避免直接飞出列表。</p>
+            <div class="formula" id="formulaSlot">slot = count(dampedCenterY &gt; otherCenterY)</div>
+            <div class="src">RowDragMath.cs:7 / :34</div>
+            <pre><span class="kw">foreach</span> (<span class="kw">var</span> centerY <span class="kw">in</span> otherCentersY)
+    <span class="hl"><span class="kw">if</span> (draggedCenterY &gt; centerY) slot++;</span>
+<span class="kw">return</span> Math.Clamp(slot, minSlot, maxSlot);
+<span class="cm">// 越界阻尼：min + (value - min) * 0.35</span></pre>
+          </article>
+
+          <article class="step" data-step="4">
+            <div class="step-head"><span class="num">4</span><h3>其余行实时让位：只平移原位置与目标槽之间的行</h3></div>
+            <p>向下拖时，<code>(oldIndex, slot]</code> 区间的行上移一行高；向上拖时，<code>[slot, oldIndex)</code> 区间的行下移一行高；其余行归 0。</p>
+            <div class="formula" id="formulaShift">shift[i] ∈ { +rowHeight, -rowHeight, 0 }</div>
+            <div class="src">RowDragMath.cs:18 / RowDragController.cs:174</div>
+            <pre><span class="kw">if</span> (slot &lt; oldIndex &amp;&amp; rowIndex &gt;= slot &amp;&amp; rowIndex &lt; oldIndex)
+    <span class="kw">return</span> rowHeight;   <span class="cm">// 向上拖：下方行往下让</span>
+<span class="kw">if</span> (slot &gt; oldIndex &amp;&amp; rowIndex &gt; oldIndex &amp;&amp; rowIndex &lt;= slot)
+    <span class="kw">return</span> -rowHeight;  <span class="cm">// 向下拖：中间行往上让</span>
+<span class="kw">return</span> 0;</pre>
+          </article>
+
+          <article class="step" data-step="5">
+            <div class="step-head"><span class="num">5</span><h3>松手落位后才提交：Rows.Move + SaveSoon</h3></div>
+            <p>先将被拖行缓动到目标槽位 <code>(slot - oldIndex) × rowHeight</code>，动画结束才修改 <code>Rows</code>。向下移动需 <code>+1</code> 换算插入索引；原地放回则不保存。</p>
+            <div class="formula">insertionIndex = slot ≥ oldIndex ? slot + 1 : slot</div>
+            <div class="src">RowDragController.cs:221 / MainViewModel.cs:519</div>
+            <pre><span class="cm">// 落位动画完成后：</span>
+_viewModel.MoveRowTo(row, RowDragMath.ToInsertionIndex(_oldIndex, targetSlot));
+
+<span class="cm">// MainViewModel.MoveRowTo：</span>
+<span class="kw">var</span> newIndex = insertionIndex &gt; index ? insertionIndex - 1 : insertionIndex;
+<span class="kw">if</span> (newIndex == index) <span class="kw">return</span>;
+<span class="hl">Rows.Move(index, newIndex);
+UpdateFlags();
+SaveSoon();</span></pre>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <!-- 底部：插入移动 vs 两两交换 -->
+    <div class="bottom">
+      <section class="panel compare">
+        <h2>为什么不是「两两交换位置」？</h2>
+        <p class="sub">把 EUR（索引 1）拖到 AUD（索引 5）之后时，目标是「插入移动」，而不是与末尾行直接互换。</p>
+        <div class="vs">
+          <div class="vs-card good">
+            <h3>✓ 实际算法：Rows.Move（插入）</h3>
+            <p>中间的 CNY、JPY、GBP 依次前移一位，相对顺序保持不变。</p>
+            <div class="chips">
+              <span class="chip">USD</span><span class="chip moved">EUR</span><span class="chip">CNY</span><span class="chip">JPY</span><span class="chip">GBP</span><span class="chip">AUD</span>
+              <span class="arrow">↓ EUR 被拖走，CNY / JPY / GBP 上移一行</span>
+              <span class="chip">USD</span><span class="chip keep">CNY</span><span class="chip keep">JPY</span><span class="chip keep">GBP</span><span class="chip keep">AUD</span><span class="chip moved">EUR</span>
+            </div>
+          </div>
+          <div class="vs-card bad">
+            <h3>✗ 错误做法：Swap(1, 5)</h3>
+            <p>只交换首尾两行，会把 GBP、AUD 等中间币种顺序打乱。</p>
+            <div class="chips">
+              <span class="chip">USD</span><span class="chip moved">EUR</span><span class="chip">CNY</span><span class="chip">JPY</span><span class="chip">GBP</span><span class="chip">AUD</span>
+              <span class="arrow">↓ 仅交换 EUR 与 AUD</span>
+              <span class="chip">USD</span><span class="chip flip">AUD</span><span class="chip">CNY</span><span class="chip">JPY</span><span class="chip">GBP</span><span class="chip flip">EUR</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel notes">
+        <h2>取消路径与边界细节</h2>
+        <p class="sub">为什么这套实现既平滑又不容易出 Bug？</p>
+        <ul>
+          <li><b>取消零成本</b>：按 <code>Esc</code> 或指针捕获丢失时，把所有行的 <code>Translate.Y</code> 归 0、被拖行弹回原位即可，因为拖动期间从未改过数据。</li>
+          <li><b>防跳变收尾</b>：落位动画结束后的同一帧内先 <code>MoveRowTo</code> 再清空 <code>RenderTransform</code>，新布局位置与动画终点重合。</li>
+          <li><b>防幽灵拖拽</b>：移动时检查左键是否仍按下；<code>_committing</code> 标志防止释放捕获时同步触发的 <code>PointerCaptureLost</code> 误走取消分支。</li>
+          <li><b>滚动不漂移</b>：自动滚动后，把视口内同一指针换算成 Panel 坐标时同步加上滚动增量，保持跟手并刷新槽位。</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <div class="ghost-pointer" id="ghost"><span class="tag" id="ghostTag">演示指针</span></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    'use strict';
+
+    // ========== 1:1 复刻 RowDragMath.cs 的纯函数 ==========
+    const DragThreshold = 4;
+    const EdgeZone = 32;
+    const MaxScrollStep = 8;
+    const SettleMs = 180;
+    const ROW_HEIGHT = 72; // 64px 行高 + 8px flex gap
+
+    const RowDragMath = {
+      GetSlot(draggedCenterY, otherCentersY, minSlot, maxSlot) {
+        let slot = 0;
+        for (const centerY of otherCentersY) {
+          if (draggedCenterY > centerY) slot++;
+        }
+        return Math.max(minSlot, Math.min(maxSlot, slot));
+      },
+      GetSiblingShift(rowIndex, oldIndex, slot, rowHeight) {
+        if (slot < oldIndex && rowIndex >= slot && rowIndex < oldIndex) return rowHeight;
+        if (slot > oldIndex && rowIndex > oldIndex && rowIndex <= slot) return -rowHeight;
+        return 0;
+      },
+      GetDraggedRestingOffset(oldIndex, slot, rowHeight) {
+        return (slot - oldIndex) * rowHeight;
+      },
+      ToInsertionIndex(oldIndex, slot) {
+        return slot >= oldIndex ? slot + 1 : slot;
+      },
+      ApplyRubberBand(value, min, max, factor = 0.35) {
+        if (value < min) return min + (value - min) * factor;
+        if (value > max) return max + (value - max) * factor;
+        return value;
+      },
+      GetAutoScrollDelta(pointerY, viewportHeight, edgeZone = EdgeZone, maxStep = MaxScrollStep) {
+        if (pointerY < edgeZone) {
+          const ratio = 1 - Math.max(0, pointerY) / edgeZone;
+          return -maxStep * ratio;
+        }
+        if (pointerY > viewportHeight - edgeZone) {
+          const ratio = 1 - Math.max(0, viewportHeight - pointerY) / edgeZone;
+          return maxStep * ratio;
+        }
+        return 0;
+      }
+    };
+
+    // ========== 初始数据（对应 MainViewModel.Rows） ==========
+    const INITIAL_ROWS = [
+      { code: 'USD', name: '美元', amount: '100.00', isBase: true },
+      { code: 'EUR', name: '欧元', amount: '92.18', isBase: false },
+      { code: 'CNY', name: '人民币', amount: '718.52', isBase: false },
+      { code: 'JPY', name: '日元', amount: '15,031', isBase: false },
+      { code: 'GBP', name: '英镑', amount: '78.64', isBase: false },
+      { code: 'AUD', name: '澳元', amount: '151.27', isBase: false },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const viewport = $('viewport');
+    const listEl = $('list');
+    const ghost = $('ghost');
+    const ghostTag = $('ghostTag');
+
+    let rows = structuredClone(INITIAL_ROWS);
+    let rowEls = [];
+    let saveCount = 0;
+    let committedSinceDrag = false;
+    let manualStepLock = false;
+    let demoToken = 0; // 用于取消正在运行的自动演示
+
+    // 拖拽会话状态（对应 RowDragController 字段）
+    const session = {
+      phase: 'idle', // idle | pending | dragging | settling | cancelled
+      pendingCode: null,
+      pressClient: { x: 0, y: 0 },
+      pressContentY: 0,
+      oldIndex: -1,
+      slot: -1,
+      minSlot: 0,
+      maxSlot: 0,
+      centersY: [],
+      otherCentersY: [],
+      rowHeight: ROW_HEIGHT,
+      rawCenterY: 0,
+      dampedCenterY: 0,
+      draggedX: 0,
+      draggedY: 0,
+      lastClientY: 0,
+      activePointerId: null,
+    };
+
+    // ========== 渲染列表 ==========
+    function renderList() {
+      listEl.querySelectorAll('.row').forEach(el => el.remove());
+      rowEls = rows.map((row, index) => {
+        const el = document.createElement('div');
+        el.className = 'row' + (row.isBase ? ' base' : '');
+        el.dataset.code = row.code;
+        el.dataset.index = index;
+        el.innerHTML = `
+          <div class="grip" title="按住拖动调整顺序">⠿</div>
+          <span class="cur-code">${row.code}</span>
+          <span class="cur-name">${row.name}</span>
+          ${row.isBase ? '<span class="badge">基准</span>' : ''}
+          <span class="amt">${row.amount}</span>
+          <div class="row-center"><span>#${index} center</span></div>
+        `;
+        el.querySelector('.grip').addEventListener('pointerdown', (e) => onGripPointerDown(e, row.code));
+        listEl.appendChild(el);
+        return el;
+      });
+      updatePreviewOrder();
+    }
+
+    function updatePreviewOrder() {
+      let preview = rows.map(r => r.code);
+      if (session.phase === 'dragging' || session.phase === 'settling') {
+        const moved = preview.splice(session.oldIndex, 1)[0];
+        preview.splice(session.slot, 0, moved);
+      }
+      $('previewOrder').textContent = preview.join(' · ');
+    }
+
+    // ========== 步骤高亮与变量面板 ==========
+    function setPhase(phase) {
+      session.phase = phase;
+      const pill = $('phasePill');
+      const map = {
+        idle: ['空闲', ''],
+        pending: ['已按下 · 等待超过 4px', 'active'],
+        dragging: ['拖动中 · 仅改视觉变换', 'active'],
+        settling: ['松手落位中 · 动画后提交', 'commit'],
+        cancelled: ['已取消 · 数据未变', ''],
+      };
+      const [text, cls] = map[phase] || map.idle;
+      pill.textContent = text;
+      pill.className = 'pill ' + cls;
+      $('vCommitted').textContent = committedSinceDrag ? '是（已提交）' : '否';
+      $('vCommitted').className = 'v ' + (committedSinceDrag ? 'orange' : 'green');
+      $('vSaves').textContent = saveCount;
+    }
+
+    function highlightSteps(activeNums, doneNums = []) {
+      if (manualStepLock) return;
+      document.querySelectorAll('.step').forEach(el => {
+        const n = Number(el.dataset.step);
+        el.classList.toggle('active', activeNums.includes(n));
+        el.classList.toggle('done', doneNums.includes(n));
+      });
+    }
+
+    function updateVars() {
+      $('vOld').textContent = session.oldIndex >= 0 ? session.oldIndex : '-';
+      $('vSlot').textContent = session.slot >= 0 ? session.slot : '-';
+      $('vCenter').textContent = session.phase === 'dragging'
+        ? `${session.rawCenterY.toFixed(1)} → ${session.dampedCenterY.toFixed(1)}` : '-';
+      $('vDragY').textContent = session.phase === 'dragging' || session.phase === 'settling'
+        ? `${session.draggedY.toFixed(1)} px` : '-';
+      updatePreviewOrder();
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // ========== 指针拖拽核心逻辑 ==========
+    function getContentY(clientY) {
+      // 等价于 Avalonia 中 e.GetPosition(panel)：listRect 随滚动移动，自动包含滚动补偿
+      return clientY - listEl.getBoundingClientRect().top;
+    }
+
+    function onGripPointerDown(e, code, fromDemo = false) {
+      if (e.button !== 0 || session.phase === 'settling' || session.phase === 'dragging' || session.phase === 'pending') return;
+      if (!fromDemo) stopDemo();
+      manualStepLock = false;
+      committedSinceDrag = false;
+      session.pendingCode = code;
+      session.pressClient = { x: e.clientX, y: e.clientY };
+      session.pressContentY = getContentY(e.clientY);
+      session.activePointerId = e.pointerId;
+      session.lastClientY = e.clientY;
+      setPhase('pending');
+      highlightSteps([1]);
+      $('slotExplain').innerHTML = `已按下 <b>${code}</b>，继续移动超过 <b>4px</b> 进入拖拽`;
+      try { viewport.setPointerCapture(e.pointerId); } catch (_) { /* 合成指针无活动捕获 */ }
+      e.preventDefault();
+    }
+
+    function beginDrag() {
+      const index = rows.findIndex(r => r.code === session.pendingCode);
+      if (index < 0) return;
+      session.oldIndex = index;
+      session.slot = index;
+      session.minSlot = 0;
+      session.maxSlot = rows.length - 1;
+      // 直接读取相邻行的实际布局步长（行高 + gap），保证让位距离与布局严格一致
+      session.rowHeight = rowEls.length > 1 ? rowEls[1].offsetTop - rowEls[0].offsetTop : rowEls[0].offsetHeight;
+      // 记录各行在 #list 内容坐标系中的原始布局中心（offsetTop 不受 transform 影响）
+      session.centersY = rowEls.map(el => el.offsetTop + el.offsetHeight / 2);
+      session.otherCentersY = session.centersY.filter((_, i) => i !== index);
+
+      rowEls.forEach((el, i) => {
+        el.style.transition = i === index ? 'none' : 'transform 180ms cubic-bezier(0.215, 0.61, 0.355, 1)';
+        if (i === index) el.classList.add('elevated');
+      });
+      $('dragCenterLine').classList.add('on');
+      setPhase('dragging');
+      highlightSteps([2, 3, 4], [1]);
+      updateVars();
+    }
+
+    function updateDragVisuals(clientX, clientY) {
+      if (session.phase !== 'dragging') return;
+      session.lastClientY = clientY;
+      const pointerContentY = getContentY(clientY);
+      const rawDeltaX = clientX - session.pressClient.x;
+      const rawDeltaY = pointerContentY - session.pressContentY;
+      const rawCenterY = session.centersY[session.oldIndex] + rawDeltaY;
+      const dampedCenterY = RowDragMath.ApplyRubberBand(
+        rawCenterY, session.centersY[session.minSlot], session.centersY[session.maxSlot]
+      );
+      const slot = RowDragMath.GetSlot(dampedCenterY, session.otherCentersY, session.minSlot, session.maxSlot);
+      session.slot = slot;
+      session.rawCenterY = rawCenterY;
+      session.dampedCenterY = dampedCenterY;
+      session.draggedX = rawDeltaX;
+      session.draggedY = dampedCenterY - session.centersY[session.oldIndex];
+
+      rowEls.forEach((el, i) => {
+        if (i === session.oldIndex) return;
+        const shift = RowDragMath.GetSiblingShift(i, session.oldIndex, slot, session.rowHeight);
+        el.style.transform = `translate(0px, ${shift}px)`;
+      });
+      rowEls[session.oldIndex].style.transform = `translate(${rawDeltaX}px, ${session.draggedY}px)`;
+
+      // 中心指示线放在 #list 内，直接使用 #list 内容坐标，随列表一起滚动，不会被重复扣除 scrollTop
+      const viewportRect = viewport.getBoundingClientRect();
+      $('dragCenterLine').style.top = `${session.dampedCenterY}px`;
+      const minC = session.centersY[session.minSlot];
+      const maxC = session.centersY[session.maxSlot];
+      const damped = rawCenterY < minC || rawCenterY > maxC;
+      $('dragCenterLabel').textContent = `被拖中心 ${dampedCenterY.toFixed(1)}${damped ? '（0.35 阻尼）' : ''} → slot ${slot}`;
+
+      const others = session.otherCentersY.map(c => c.toFixed(1)).join(', ');
+      $('formulaSlot').textContent = `${dampedCenterY.toFixed(1)} 越过 [${others}] 中 ${slot} 个中心 → slot = ${slot}`;
+      const shifts = rowEls.map((_, i) => i === session.oldIndex ? '拖' : RowDragMath.GetSiblingShift(i, session.oldIndex, slot, session.rowHeight));
+      $('formulaShift').textContent = `各行 Y 偏移 = [${shifts.join(', ')}]`;
+      $('slotExplain').innerHTML = `被拖行中心 <b>${dampedCenterY.toFixed(1)}</b>，当前目标槽位 <b>slot = ${slot}</b>（数据尚未修改）`;
+
+      // 边缘自动滚动区域指示
+      const pointerViewportY = clientY - viewportRect.top;
+      $('edgeTop').classList.toggle('on', pointerViewportY >= 0 && pointerViewportY < EdgeZone);
+      $('edgeBottom').classList.toggle('on', pointerViewportY > viewport.clientHeight - EdgeZone && pointerViewportY <= viewport.clientHeight);
+      updateVars();
+    }
+
+    function handlePointerMove(clientX, clientY, buttons) {
+      if (session.phase === 'pending') {
+        if ((buttons & 1) === 0) { cleanupSession(); return; }
+        const dx = Math.abs(clientX - session.pressClient.x);
+        const dy = Math.abs(clientY - session.pressClient.y);
+        if (dx < DragThreshold && dy < DragThreshold) return;
+        beginDrag();
+      }
+      if (session.phase === 'dragging') {
+        updateDragVisuals(clientX, clientY);
+      }
+    }
+
+    viewport.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== session.activePointerId) return;
+      handlePointerMove(e.clientX, e.clientY, e.buttons);
+      if (session.phase === 'dragging') e.preventDefault();
+    });
+
+    viewport.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== session.activePointerId) return;
+      if (session.phase === 'pending') {
+        cleanupSession();
+        toast('移动未超过 4px，视为普通点击，未触发拖拽');
+      } else if (session.phase === 'dragging') {
+        finishDrop();
+      }
+    });
+
+    viewport.addEventListener('pointercancel', () => {
+      if (session.phase === 'dragging') cancelDrag();
+      else if (session.phase === 'pending') cleanupSession();
+    });
+
+    function finishDrop() {
+      const targetSlot = session.slot;
+      const oldIndex = session.oldIndex;
+      const dragged = rowEls[oldIndex];
+      setPhase('settling');
+      highlightSteps([5], [1, 2, 3, 4]);
+      $('edgeTop').classList.remove('on');
+      $('edgeBottom').classList.remove('on');
+
+      const targetY = RowDragMath.GetDraggedRestingOffset(oldIndex, targetSlot, session.rowHeight);
+      dragged.style.transition = `transform ${SettleMs}ms cubic-bezier(0.215, 0.61, 0.355, 1)`;
+      // 强制 reflow 确保从当前位置启动过渡
+      void dragged.offsetWidth;
+      dragged.style.transform = `translate(0px, ${targetY}px)`;
+      session.draggedY = targetY;
+      updateVars();
+
+      setTimeout(() => {
+        const insertionIndex = RowDragMath.ToInsertionIndex(oldIndex, targetSlot);
+        let newIndex = insertionIndex > oldIndex ? insertionIndex - 1 : insertionIndex;
+        newIndex = Math.max(0, Math.min(rows.length, newIndex));
+        if (newIndex !== oldIndex) {
+          const [moved] = rows.splice(oldIndex, 1);
+          rows.splice(newIndex, 0, moved);
+          saveCount++;
+          committedSinceDrag = true;
+          toast(`已提交 Rows.Move(${oldIndex}, ${newIndex})，并调用 SaveSoon()`);
+        } else {
+          toast('原地放回（newIndex == oldIndex），不修改数据、不保存');
+        }
+        cleanupSession();
+      }, SettleMs + 20);
+    }
+
+    function cancelDrag() {
+      const dragged = rowEls[session.oldIndex];
+      setPhase('cancelled');
+      highlightSteps([], [1, 2, 3, 4]);
+      $('edgeTop').classList.remove('on');
+      $('edgeBottom').classList.remove('on');
+      rowEls.forEach((el, i) => {
+        el.style.transition = 'transform 180ms cubic-bezier(0.215, 0.61, 0.355, 1)';
+        el.style.transform = 'translate(0px, 0px)';
+        if (i === session.oldIndex) el.classList.remove('elevated');
+      });
+      toast('已取消拖拽：所有行回到原位，未调用 MoveRowTo');
+      setTimeout(cleanupSession, SettleMs + 20);
+    }
+
+    function cleanupSession() {
+      if (session.activePointerId !== null && viewport.hasPointerCapture(session.activePointerId)) {
+        try { viewport.releasePointerCapture(session.activePointerId); } catch (_) {}
+      }
+      session.pendingCode = null;
+      session.activePointerId = null;
+      session.oldIndex = -1;
+      session.slot = -1;
+      session.draggedX = 0;
+      session.draggedY = 0;
+      $('dragCenterLine').classList.remove('on');
+      $('edgeTop').classList.remove('on');
+      $('edgeBottom').classList.remove('on');
+      renderList();
+      if (session.phase !== 'cancelled') setPhase('idle');
+      if (session.phase === 'cancelled') {
+        $('slotExplain').innerHTML = '已取消拖拽：所有行回到原位，<b>未修改数据</b>';
+        setTimeout(() => { if (session.phase === 'cancelled') setPhase('idle'); }, 600);
+      } else if (committedSinceDrag) {
+        $('slotExplain').innerHTML = '已松手落位并提交：<b>Rows 顺序已更新</b>，SaveSoon() 已触发';
+      } else {
+        $('slotExplain').innerHTML = '按住左侧 <b>⠿</b> 手柄并移动超过 <b>4px</b> 开始拖动';
+      }
+      updateVars();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (session.phase === 'dragging') {
+        stopDemo();
+        cancelDrag();
+      } else if (session.phase === 'pending') {
+        stopDemo();
+        cleanupSession();
+      }
+    });
+
+    // ========== 边缘自动滚动（对应 AutoScrollTick，16ms 定时器） ==========
+    setInterval(() => {
+      if (session.phase !== 'dragging') return;
+      const viewportRect = viewport.getBoundingClientRect();
+      const pointerY = session.lastClientY - viewportRect.top;
+      const maxOffset = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+      const delta = RowDragMath.GetAutoScrollDelta(pointerY, viewport.clientHeight);
+      if (Math.abs(delta) < 0.01) return;
+      const newY = Math.max(0, Math.min(maxOffset, viewport.scrollTop + delta));
+      if (Math.abs(newY - viewport.scrollTop) < 0.01) return;
+      viewport.scrollTop = newY;
+      // listRect 已随 scrollTop 改变，重新用最后指针位置刷新即可保持跟手并更新槽位
+      updateDragVisuals(session.pressClient.x + session.draggedX, session.lastClientY);
+    }, 16);
+
+    // ========== 自动演示（虚拟指针驱动同一套状态机） ==========
+    function stopDemo() {
+      demoToken++;
+      ghost.style.display = 'none';
+      ghost.classList.remove('down');
+    }
+
+    function moveGhostTo(x, y, label) {
+      ghost.style.left = `${x}px`;
+      ghost.style.top = `${y}px`;
+      ghostTag.textContent = label;
+    }
+
+    function animateValue(from, to, duration, onFrame, token) {
+      return new Promise(resolve => {
+        const start = performance.now();
+        function tick(now) {
+          if (token !== demoToken) return resolve(false);
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          onFrame(from + (to - from) * eased, t);
+          if (t < 1) requestAnimationFrame(tick);
+          else resolve(true);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    async function runDemo(type) {
+      stopDemo();
+      resetAll(false);
+      manualStepLock = false;
+      const token = ++demoToken;
+      const startIndex = 1; // EUR
+      const startRow = rowEls[startIndex];
+      const grip = startRow.querySelector('.grip');
+      const gripRect = grip.getBoundingClientRect();
+      const startX = gripRect.left + gripRect.width / 2;
+      const startY = gripRect.top + gripRect.height / 2;
+
+      ghost.style.display = 'block';
+      moveGhostTo(startX, startY, '1. 按下 EUR 手柄');
+      await sleep(500);
+      if (token !== demoToken) return;
+      ghost.classList.add('down');
+      onGripPointerDown({
+        button: 0, pointerId: 999, clientX: startX, clientY: startY,
+        currentTarget: grip, preventDefault() {},
+      }, 'EUR', true);
+
+      // 先移动 6px 越过阈值
+      const ok1 = await animateValue(0, 6, 160, (v) => {
+        handlePointerMove(startX, startY + v, 1);
+        moveGhostTo(startX, startY + v, '超过 4px 阈值 → BeginDrag');
+      }, token);
+      if (!ok1) return;
+      await sleep(350);
+
+      let targetClientY = startY;
+      if (type === 'down') {
+        targetClientY = session.centersY[session.maxSlot] + 24 + listEl.getBoundingClientRect().top;
+      } else if (type === 'up') {
+        targetClientY = session.centersY[session.minSlot] - 24 + listEl.getBoundingClientRect().top;
+      } else if (type === 'cancel') {
+        targetClientY = startY + session.rowHeight * 2.2;
+      } else if (type === 'scroll') {
+        const vpRect = viewport.getBoundingClientRect();
+        targetClientY = vpRect.bottom - 8; // 进入底部 32px 边缘区触发自动滚动
+      }
+
+      const scrollStart = viewport.scrollTop;
+      const ok2 = await animateValue(startY + 6, targetClientY, type === 'scroll' ? 2200 : 1300, (y, t) => {
+        handlePointerMove(startX, y, 1);
+        const slotNow = session.slot;
+        moveGhostTo(startX, y, `拖动中：centerY=${session.dampedCenterY.toFixed(0)} → slot ${slotNow}`);
+      }, token);
+      if (!ok2) return;
+
+      if (type === 'scroll') {
+        moveGhostTo(startX, targetClientY, '底部 32px 边缘区：60Hz 自动滚动 + 坐标补偿');
+        await sleep(1400);
+        if (token !== demoToken) return;
+      } else {
+        await sleep(450);
+        if (token !== demoToken) return;
+      }
+
+      ghost.classList.remove('down');
+      if (type === 'cancel') {
+        moveGhostTo(startX, session.lastClientY, '按下 Esc → CancelDragAsync');
+        cancelDrag();
+        await sleep(700);
+      } else {
+        moveGhostTo(startX, session.lastClientY, '松手 → 落位动画 → MoveRowTo');
+        finishDrop();
+        await sleep(700);
+      }
+      if (token === demoToken) {
+        ghost.style.display = 'none';
+        const scrolled = viewport.scrollTop - scrollStart;
+        if (type === 'scroll') toast(`自动滚动完成（视口滚动 ${scrolled.toFixed(0)}px），松手后提交新顺序`);
+      }
+    }
+
+    // ========== 控件绑定 ==========
+    function resetAll(showToast = true) {
+      stopDemo();
+      rows = structuredClone(INITIAL_ROWS);
+      committedSinceDrag = false;
+      saveCount = 0;
+      session.phase = 'idle';
+      manualStepLock = false;
+      viewport.scrollTop = 0;
+      renderList();
+      setPhase('idle');
+      highlightSteps([]);
+      $('formulaSlot').textContent = 'slot = count(dampedCenterY > otherCenterY)';
+      $('formulaShift').textContent = 'shift[i] ∈ { +rowHeight, -rowHeight, 0 }';
+      $('slotExplain').innerHTML = '按住左侧 <b>⠿</b> 手柄并移动超过 <b>4px</b> 开始拖动';
+      updateVars();
+      if (showToast) toast('已重置为初始顺序');
+    }
+
+    $('demoDown').addEventListener('click', () => runDemo('down'));
+    $('demoUp').addEventListener('click', () => runDemo('up'));
+    $('demoCancel').addEventListener('click', () => runDemo('cancel'));
+    $('demoScroll').addEventListener('click', () => runDemo('scroll'));
+    $('resetBtn').addEventListener('click', () => resetAll(true));
+    $('xrayToggle').addEventListener('change', (e) => {
+      document.body.classList.toggle('xray', e.target.checked);
+    });
+    document.querySelectorAll('.step').forEach(el => {
+      el.addEventListener('click', () => {
+        manualStepLock = true;
+        const n = Number(el.dataset.step);
+        highlightSteps([n]);
+        $('stepHint').textContent = `已固定查看第 ${n} 步（拖动或重置后恢复联动）`;
+      });
+    });
+
+    renderList();
+    setPhase('idle');
+    updateVars();
+  </script>
+</body>
+</html>
