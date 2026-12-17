@@ -22,7 +22,7 @@ jobs:
       # 商店包身份：默认用 Partner Center 分配的值（公开标识符，非凭据），同名仓库 Variables 可覆盖
       MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME || '55870rocin.Currency' }}
       MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER || 'CN=D1278459-AF25-4DE8-9AF0-4C600BFEDE3C' }}
-      MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME || 'rocinn' }}
+      MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME || 'rocin' }}
 
     steps:
       - name: Checkout repository

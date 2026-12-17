@@ -8,7 +8,7 @@
     # Partner Center 分配的发布者（Package/Identity/Publisher），形如 CN=xxxxxxxx-...
     [Parameter(Mandatory = $true)][string]$Publisher,
     # 商店页面展示的发布者名称
-    [string]$PublisherDisplayName = 'Currency',
+    [string]$PublisherDisplayName = 'rocin',
     # makeappx.exe 路径；不传则在本机 Windows SDK 安装目录里找最新版
     [string]$MakeAppx,
     # 输出目录
@@ -18,7 +18,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $OutputDir) { $OutputDir = Join-Path $root 'artifacts/store/win-x64' }
-if (-not $PublisherDisplayName) { $PublisherDisplayName = 'Currency' }
+if (-not $PublisherDisplayName) { $PublisherDisplayName = 'rocin' }
 
 if (-not (Test-Path -LiteralPath (Join-Path $InputDir 'Currency.exe'))) {
     throw "InputDir 里没有 Currency.exe：$InputDir。请先运行 build/publish-win-x64.ps1 -SkipZip。"
