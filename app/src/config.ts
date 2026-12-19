@@ -1,0 +1,7 @@
+export const REPO_URL = 'https://github.com/rocinn/Currency'
+export const RELEASES_URL = 'https://github.com/rocinn/Currency/releases/latest'
+export const RELEASES_ALL_URL = 'https://github.com/rocinn/Currency/releases'
+export const PRIVACY_URL = 'https://github.com/rocinn/Currency/blob/main/PRIVACY.md'
+export const LICENSE_URL = 'https://github.com/rocinn/Currency/blob/main/LICENSE'
+export const LATEST_VERSION = 'v0.0.6'
+export const RATES_ATTRIBUTION_URL = 'https://www.exchangerate-api.com'

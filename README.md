@@ -2,6 +2,9 @@
 
 免费公开发布的桌面汇率换算工具。维护一个币种列表，在任意一行输入金额，该行成为基准，其余行实时换算。
 
+[![官网](https://img.shields.io/badge/官网-在线-0F6CBD)](https://currency.ok.kimi.link)
+
+- 官网：https://currency.ok.kimi.link
 - 设计文档：`docs/superpowers/specs/2026-12-10-Currency桌面版v1-design.md`
 - 实现计划：`docs/superpowers/plans/2026-12-10-Currency桌面版v1.md`
 
